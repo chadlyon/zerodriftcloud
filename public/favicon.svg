@@ -1,4 +1,4 @@
-<svg xmlns="http://w3.org" viewBox="0 0 32 32" width="32" height="32" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
   <defs>
     <linearGradient id="zd-grad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#38BDF8" />
