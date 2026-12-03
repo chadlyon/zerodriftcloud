@@ -55,6 +55,35 @@ const impact = [
   },
 ];
 
+const dashboardEnvironments = ["Development", "Staging", "Production"];
+
+const dashboardReleases = [
+  {
+    version: "0.5.0",
+    deployments: [
+      { date: "Nov 29, 11:49 AM", status: "success" },
+      { date: "Nov 29, 11:49 AM", status: "success" },
+      { date: "Nov 29, 11:49 AM", status: "success" },
+    ],
+  },
+  {
+    version: "0.4.0",
+    deployments: [
+      { date: "Nov 29, 11:11 AM", status: "success" },
+      { date: "Nov 29, 11:11 AM", status: "success" },
+      { date: "Nov 29, 11:14 AM", status: "failed" },
+    ],
+  },
+  {
+    version: "0.3.0",
+    deployments: [
+      { date: "Nov 29, 10:54 AM", status: "success" },
+      { date: "Nov 29, 10:54 AM", status: "success" },
+      { date: "Nov 29, 10:56 AM", status: "success" },
+    ],
+  },
+];
+
 function ArrowIcon() {
   return (
     <svg
@@ -136,54 +165,81 @@ export default function Home() {
             </div>
           </div>
 
-          <div
-            className="delivery-card"
-            aria-label="Software delivery workflow: commit, automated verification, progressive release"
-          >
-            <div className="delivery-card-top">
-              <div>
-                <span className="card-kicker">DELIVERY, REIMAGINED</span>
-                <h2>Small changes. Safe releases.</h2>
+          <section className="delivery-dashboard" aria-labelledby="dashboard-title">
+            <header className="dashboard-header">
+              <h2 id="dashboard-title">Project Dashboard</h2>
+              <div className="dashboard-header-actions">
+                <span className="create-release">Create Release</span>
+                <span className="dashboard-menu" aria-hidden="true">⋮</span>
               </div>
-              <span className="live-indicator">
-                <span /> LIVE FLOW
+            </header>
+
+            <div className="dashboard-toolbar">
+              <span className="dashboard-filter">
+                <svg aria-hidden="true" viewBox="0 0 18 18" fill="none">
+                  <path d="M2 4h14M5 9h8m-6 5h4" />
+                </svg>
+                Show advanced filters
+              </span>
+              <span className="dashboard-pagination">
+                <span>1–3 of 3 Releases</span><b>‹</b><i>1⌄</i><span>of 1 page</span><b>›</b>
               </span>
             </div>
 
-            <div className="pipeline">
-              <div className="pipeline-node">
-                <span className="node-icon node-commit">01</span>
-                <span className="node-copy">
-                  <strong>Commit</strong>
-                  <small>Code merged</small>
-                </span>
-                <span className="node-status">DONE</span>
-              </div>
-              <span className="pipeline-connector" />
-              <div className="pipeline-node">
-                <span className="node-icon node-verify">02</span>
-                <span className="node-copy">
-                  <strong>Verify</strong>
-                  <small>Tests · checks · metrics</small>
-                </span>
-                <span className="node-status">PASS</span>
-              </div>
-              <span className="pipeline-connector" />
-              <div className="pipeline-node">
-                <span className="node-icon node-release">03</span>
-                <span className="node-copy">
-                  <strong>Progressive release</strong>
-                  <small>Canary · health verified</small>
-                </span>
-                <span className="node-status node-status-live">SAFE</span>
-              </div>
+            <h3 className="dashboard-section-title">Environments</h3>
+            <div className="environment-grid">
+              {dashboardEnvironments.map((environment) => (
+                <article className="environment-card" key={environment}>
+                  <div className="environment-heading">
+                    <span className="environment-check" aria-hidden="true">✓</span>
+                    <h4>{environment}</h4>
+                    <span className="environment-history" aria-hidden="true">↶</span>
+                  </div>
+                  <p><strong>0.5.0</strong><span>·</span>Nov 29, 11:49 AM</p>
+                  <small>No feature flags</small>
+                </article>
+              ))}
             </div>
 
-            <div className="delivery-card-footer">
-              <span>BUILT FOR REAL-WORLD SYSTEMS</span>
-              <span className="footer-tools">AWS <i /> Kubernetes <i /> GitOps</span>
+            <h3 className="dashboard-section-title deployments-title">Deployments</h3>
+            <div className="deployment-table-wrap">
+              <table className="deployment-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Release</th>
+                    {dashboardEnvironments.map((environment) => (
+                      <th scope="col" key={environment}>
+                        {environment}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboardReleases.map((release) => (
+                    <tr key={release.version}>
+                      <th scope="row">{release.version}</th>
+                      {release.deployments.map((deployment, index) => (
+                        <td key={dashboardEnvironments[index]}>
+                          <div className="deployment-cell">
+                            <span
+                              className={`deployment-status deployment-status-${deployment.status}`}
+                              aria-hidden="true"
+                            >
+                              {deployment.status === "failed" ? "×" : "!"}
+                            </span>
+                            <span className="deployment-details">
+                              <strong>{release.version}</strong>
+                              <small>{deployment.date}</small>
+                            </span>
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          </section>
         </div>
         <div className="container hero-bottom">
           <span>ENGINEERING THAT MOVES AT THE SPEED OF YOUR BUSINESS</span>
