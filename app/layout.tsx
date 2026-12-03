@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 const seoTitle = "AWS & Azure DevOps Consulting | Philadelphia & Nationwide";
@@ -37,10 +37,6 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.svg",
   },
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F8FAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0F19" },
-  ],
   manifest: "/site.webmanifest",
   openGraph: {
     title: seoTitle,
@@ -64,6 +60,13 @@ export const metadata: Metadata = {
     description: seoDescription,
     images: ["/og-preview.png"],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F8FAFC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0F19" },
+  ],
 };
 
 const structuredData = {

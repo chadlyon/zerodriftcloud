@@ -1,4 +1,5 @@
 import ContactForm from "@/app/components/contact-form";
+import Image from "next/image";
 
 const capabilities = [
   {
@@ -134,10 +135,14 @@ function ArrowIcon() {
 function BrandMark() {
   return (
     <a className="brand" href="#top" aria-label="Zero Drift Cloud Consulting home">
-      <span className="brand-mark">Z</span>
-      <span className="brand-name">
-        Zero Drift Cloud LLC{" "}<span>Consulting</span>
-      </span>
+      <Image
+        className="brand-logo"
+        src="/logo.svg"
+        width={360}
+        height={56}
+        alt="Zero Drift Cloud Consulting LLC"
+        unoptimized
+      />
     </a>
   );
 }

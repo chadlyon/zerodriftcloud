@@ -80,32 +80,15 @@ textarea:focus-visible {
 
 .brand {
   display: inline-flex;
+  flex: 0 1 360px;
   align-items: center;
-  gap: 11px;
-  color: #fff;
+  min-width: 0;
 }
 
-.brand-mark {
-  display: grid;
-  width: 35px;
-  height: 35px;
-  place-items: center;
-  border: 1px solid rgb(118 221 188 / 72%);
-  border-radius: 9px;
-  color: var(--accent);
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -.3px;
-}
-
-.brand-name span {
-  color: #b6c4d2;
-  font-weight: 400;
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .main-nav {
@@ -1248,14 +1231,8 @@ textarea:focus-visible {
   border-bottom: 1px solid rgb(255 255 255 / 9%);
 }
 
-.footer-inner .brand-mark {
-  width: 30px;
-  height: 30px;
-  font-size: 16px;
-}
-
-.footer-inner .brand-name {
-  font-size: 13px;
+.footer-inner .brand {
+  flex-basis: 330px;
 }
 
 .footer-inner > span,
@@ -1378,6 +1355,14 @@ textarea:focus-visible {
     min-height: 38px;
     padding: 0 11px;
     font-size: 11px;
+  }
+
+  .brand {
+    flex-basis: 280px;
+  }
+
+  .footer-inner .brand {
+    flex-basis: 205px;
   }
 
   .hero {
