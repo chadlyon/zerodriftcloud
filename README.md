@@ -17,6 +17,12 @@ address, and the inbox that should receive inquiries. Without these values, the
 form returns a clear setup message and provides Chad's email address as a
 fallback.
 
+The chat bubble connects to `wss://chat.zerodriftcloud.com/`. For local
+development, set `NEXT_PUBLIC_CHAT_WS_URL` in `.env.local` before starting the
+site. Next.js embeds this public URL in the client bundle at build time; when
+building the Docker image, override it with
+`--build-arg NEXT_PUBLIC_CHAT_WS_URL=wss://your-chat-host/` if needed.
+
 ## Deploy with Docker on Amazon Linux 2023
 
 The image targets `linux/amd64`, runs on Node.js 20, and listens on port 3000.
