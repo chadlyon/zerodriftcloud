@@ -6,14 +6,14 @@ const capabilities = [
     title: "Platform engineering",
     description:
       "Design cloud-native foundations that make the right way to build and deploy the easiest way.",
-    tools: "AWS · Kubernetes · Terraform · Helm",
+    tools: "AWS · Azure · Kubernetes · Terraform · Bicep · Helm",
   },
   {
     number: "02",
     title: "CI/CD & GitOps",
     description:
       "Replace slow, fragile releases with automated pipelines and repeatable, multi-environment delivery.",
-    tools: "Flux · Argo Rollouts · Jenkins · Ansible",
+    tools: "Flux · Argo Rollouts · Octopus Deploy · GitHub Actions · Azure DevOps · Ansible",
   },
   {
     number: "03",
@@ -53,6 +53,13 @@ const impact = [
       "Redesigned a high-scale image delivery pipeline to reduce edge storage across hundreds of millions of assets.",
     tag: "CLOUD & PERFORMANCE",
   },
+  {
+    metric: "Zero-Downtime",
+    title: "legacy system cutovers",
+    description:
+      "Assimilated legacy access-control and healthcare/enterprise workloads into modern CI/CD pipelines with automated integration tests and traffic-shaping cutovers.",
+    tag: "LEGACY MODERNIZATION",
+  },
 ];
 
 const dashboardEnvironments = ["Development", "Staging", "Production"];
@@ -81,6 +88,27 @@ const dashboardReleases = [
       { date: "Nov 29, 10:54 AM", status: "success" },
       { date: "Nov 29, 10:56 AM", status: "success" },
     ],
+  },
+];
+
+const engagementModels = [
+  {
+    number: "01",
+    title: "Rapid Delivery & Architecture Audit (2–3 Weeks)",
+    description:
+      "A focused diagnostic of your current CI/CD pipelines, cloud infrastructure, and testing gaps—delivering a parity QA environment and a prioritized 90-day execution roadmap.",
+  },
+  {
+    number: "02",
+    title: "Hands-On Delivery Acceleration",
+    description:
+      "Embedded principal-level execution to build automated CI/CD workflows, Infrastructure-as-Code, and gated Canary/Blue-Green release pipelines alongside your team.",
+  },
+  {
+    number: "03",
+    title: "Fractional Platform & DevOps Leadership",
+    description:
+      "Ongoing architectural guidance, vendor/tooling alignment, and team mentorship to scale engineering velocity safely without full-time executive overhead.",
   },
 ];
 
@@ -239,6 +267,13 @@ export default function Home() {
                 </tbody>
               </table>
             </div>
+
+            <footer className="dashboard-footer">
+              <span>BUILT FOR REAL-WORLD SYSTEMS</span>
+              <span className="dashboard-footer-tools">
+                AWS <i /> Azure <i /> Kubernetes <i /> GitOps
+              </span>
+            </footer>
           </section>
         </div>
         <div className="container hero-bottom">
@@ -355,10 +390,10 @@ export default function Home() {
               <span>Hands-on execution.</span>
             </h2>
             <p>
-              I&apos;m Chad Lyon—a principal software engineer and engineering
-              leader who turns delivery challenges into systems teams can
-              trust. I bring the architecture, tooling, and operating
-              experience to help your people move forward with confidence.
+              I&apos;m Chad Lyon—a former Senior Principal Software Engineer at
+              Comcast with 20+ years of experience building and leading
+              high-scale engineering teams across enterprise media, defense
+              (Accenture), and public health (CDC/SAIC).
             </p>
             <p>
               From GitOps migrations and Kubernetes platforms to observability,
@@ -369,15 +404,43 @@ export default function Home() {
               <span>COMPUTER SCIENCE & PHYSICS</span>
               <span>EMORY UNIVERSITY</span>
               <span>PHILADELPHIA, PA</span>
+              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
+                LinkedIn
+              </a>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="section engagement-section" id="engagement">
+        <div className="container">
+          <div className="section-heading engagement-heading">
+            <div>
+              <span className="eyebrow"><span className="section-index">04</span> ENGAGEMENT MODELS</span>
+              <h2>Flexible ways to work together.</h2>
+            </div>
+          </div>
+
+          <div className="engagement-grid">
+            {engagementModels.map((model) => (
+              <article className="engagement-card" key={model.number}>
+                <span className="engagement-number">{model.number}</span>
+                <h3>{model.title}</h3>
+                <p>{model.description}</p>
+              </article>
+            ))}
+          </div>
+
+          <a className="button engagement-cta" href="#contact">
+            Discuss the right engagement <ArrowIcon />
+          </a>
         </div>
       </section>
 
       <section className="contact-section section" id="contact">
         <div className="container contact-grid">
           <div className="contact-copy">
-            <span className="eyebrow"><span className="section-index">04</span> START A CONVERSATION</span>
+            <span className="eyebrow"><span className="section-index">05</span> START A CONVERSATION</span>
             <h2>
               Your next step
               <br />
@@ -391,7 +454,21 @@ export default function Home() {
               clyon@zerodriftcloud.com <ArrowIcon />
             </a>
           </div>
-          <ContactForm />
+          <div className="contact-form-column">
+            <div className="contact-actions">
+              <a className="button button-primary contact-booking" href="#booking-link">
+                Book a 15-Minute Intro Call
+              </a>
+              <a
+                className="contact-download"
+                href="/Zero_Drift_Cloud_Consulting_Capability_Sheet.pdf"
+                download
+              >
+                Download 1-Page Capability Sheet (PDF)
+              </a>
+            </div>
+            <ContactForm />
+          </div>
         </div>
       </section>
 
@@ -402,7 +479,7 @@ export default function Home() {
           <a href="#top">BACK TO TOP ↑</a>
         </div>
         <div className="container footer-bottom">
-          <span>© {new Date().getFullYear()} Zero Drift Cloud LLC · Chad Lyon</span>
+          <span>© {new Date().getFullYear()} Zero Drift Cloud Consulting LLC · Chad Lyon</span>
           <span>Built for better software delivery.</span>
         </div>
       </footer>

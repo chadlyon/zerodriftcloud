@@ -1,24 +1,162 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const seoTitle = "AWS & Azure DevOps Consulting | Philadelphia & Nationwide";
+const seoDescription =
+  "Philadelphia-based DevOps and cloud consulting for AWS and Azure teams nationwide. Modernize Kubernetes, CI/CD, and GitOps with 20+ years of experience.";
+const siteUrl = "https://zerodriftcloud.com";
+const siteName = "Zero Drift Cloud Consulting LLC";
+const socialImage = `${siteUrl}/og-preview.png`;
+const organizationId = `${siteUrl}/#organization`;
+const websiteId = `${siteUrl}/#website`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.zerodriftcloud.com"),
-  title: "Zero Drift Cloud Consulting | Software Delivery, Cloud & Platform Engineering",
-  description:
-    "Chad Lyon helps engineering teams modernize software delivery, build reliable cloud platforms, and ship with confidence.",
+  metadataBase: new URL(siteUrl),
+  title: seoTitle,
+  description: seoDescription,
+  keywords: [
+    "DevOps consulting Philadelphia",
+    "AWS consulting",
+    "Azure consulting",
+    "cloud platform engineering",
+    "Kubernetes consulting",
+    "CI/CD modernization",
+    "GitOps consulting",
+    "nationwide DevOps consulting",
+  ],
+  authors: [{ name: "Chad Lyon" }],
+  creator: "Chad Lyon",
+  publisher: "Zero Drift Cloud Consulting LLC",
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: "/",
   },
   icons: {
     icon: "/favicon.svg",
   },
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F8FAFC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0F19" },
+  ],
+  manifest: "/site.webmanifest",
   openGraph: {
-    title: "Zero Drift Cloud Consulting | Software Delivery, Cloud & Platform Engineering",
-    description:
-      "Principal software engineering consulting for DevOps modernization, release automation, and scalable cloud platforms.",
+    title: seoTitle,
+    description: seoDescription,
+    siteName,
+    locale: "en_US",
     type: "website",
-    url: "https://www.zerodriftcloud.com",
+    url: siteUrl,
+    images: [
+      {
+        url: "/og-preview.png",
+        width: 1200,
+        height: 630,
+        alt: "Zero Drift Cloud Consulting — small changes, safe releases",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: seoTitle,
+    description: seoDescription,
+    images: ["/og-preview.png"],
+  },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ProfessionalService",
+      "@id": organizationId,
+      name: siteName,
+      url: siteUrl,
+      description: seoDescription,
+      email: "clyon@zerodriftcloud.com",
+      logo: {
+        "@type": "ImageObject",
+        url: socialImage,
+        contentUrl: socialImage,
+        width: 1200,
+        height: 630,
+      },
+      image: socialImage,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Berwyn",
+        addressRegion: "PA",
+        postalCode: "19312",
+        addressCountry: "US",
+      },
+      areaServed: [
+        {
+          "@type": "City",
+          name: "Philadelphia",
+        },
+        {
+          "@type": "Country",
+          name: "United States",
+        },
+      ],
+      founder: {
+        "@type": "Person",
+        name: "Chad Lyon",
+        jobTitle: "Principal Software Engineer and DevOps Consultant",
+      },
+      knowsAbout: [
+        "DevOps consulting",
+        "Amazon Web Services",
+        "Microsoft Azure",
+        "Kubernetes",
+        "CI/CD",
+        "GitOps",
+        "Platform engineering",
+        "Infrastructure as Code",
+        "Progressive delivery",
+        "Observability",
+      ],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "DevOps and Cloud Consulting Services",
+        itemListElement: [
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Cloud and Platform Engineering",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "CI/CD and GitOps Modernization",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Release Engineering and Observability",
+            },
+          },
+        ],
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": websiteId,
+      url: siteUrl,
+      name: siteName,
+      publisher: {
+        "@id": organizationId,
+      },
+      primaryImageOfPage: socialImage,
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -28,7 +166,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

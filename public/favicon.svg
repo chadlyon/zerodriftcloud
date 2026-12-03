@@ -1,4 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect x="1" y="1" width="46" height="46" rx="12" fill="#0b1c31" />
-  <path d="M15 16h18L15 32h18" fill="none" stroke="#76ddbc" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" />
+<svg xmlns="http://w3.org" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <defs>
+    <linearGradient id="zd-grad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Obsidian Badge -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#0B0F19" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- Subtle Horizontal Alignment Axis (Zero Drift) -->
+  <line x1="6" y1="16" x2="26" y2="16" stroke="#1E293B" stroke-width="1.25" stroke-dasharray="2 2" />
+
+  <!-- Geometric Z Delivery Path -->
+  <path d="M9.5 10H22.5L9.5 22H22.5" stroke="url(#zd-grad)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Verification Gate Nodes -->
+  <circle cx="9.5" cy="10" r="2" fill="#38BDF8" />
+  <circle cx="22.5" cy="22" r="2" fill="#10B981" />
 </svg>
