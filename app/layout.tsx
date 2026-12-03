@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    google: "SSuwDuham92l6cei06Vm-7RqJwB5q6RnB08aYQBMTjU",
+  },
   alternates: {
     canonical: "/",
   },
