@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const seoTitle = "AWS & Azure DevOps Consulting | Philadelphia & Nationwide";
+const seoTitle = "Zero Drift Cloud Consulting | Release with Confidence";
 const seoDescription =
-  "Philadelphia-based DevOps and cloud consulting for AWS and Azure teams nationwide. Modernize Kubernetes, CI/CD, and GitOps with 20+ years of experience.";
+  "Principal DevOps & CI/CD architecture by Chad Lyon. Turn rapid, AI-assisted commits into dependable production deployments with automated verification gates, Azure & AWS Infrastructure-as-Code, and zero-downtime releases.";
 const siteUrl = "https://zerodriftcloud.com";
 const siteName = "Zero Drift Cloud Consulting LLC";
 const socialImage = `${siteUrl}/og-preview.png`;
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
         url: "/og-preview.png",
         width: 1200,
         height: 630,
-        alt: "Zero Drift Cloud Consulting — small changes, safe releases",
+        alt: "Zero Drift Cloud Consulting — release with confidence",
       },
     ],
   },

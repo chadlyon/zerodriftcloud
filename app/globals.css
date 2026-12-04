@@ -209,7 +209,7 @@ textarea:focus-visible {
 
 .hero h1 {
   margin: 24px 0 18px;
-  font-size: clamp(43px, 5.2vw, 65px);
+  font-size: clamp(40px, 3.8vw, 46px);
   font-weight: 600;
   letter-spacing: -3.7px;
   line-height: 1.1;
@@ -1274,7 +1274,7 @@ textarea:focus-visible {
   }
 
   .hero h1 {
-    font-size: clamp(40px, 5vw, 55px);
+    font-size: clamp(38px, 4.3vw, 43px);
   }
 
   .delivery-dashboard {

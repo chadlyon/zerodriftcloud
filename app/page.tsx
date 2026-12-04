@@ -14,14 +14,14 @@ const capabilities = [
     title: "CI/CD & GitOps",
     description:
       "Replace slow, fragile releases with automated pipelines and repeatable, multi-environment delivery.",
-    tools: "Flux · Argo Rollouts · Octopus Deploy · GitHub Actions · Azure DevOps · Ansible",
+    tools: "Flux · Argo Rollouts · Octopus Deploy · Jenkins · GitHub Actions · Azure DevOps · Ansible",
   },
   {
     number: "03",
     title: "Release confidence",
     description:
-      "Make every change safer with canary analysis, progressive delivery, and automated verification.",
-    tools: "Canary · Blue-green · Smoke & regression tests",
+      "Make every change safer with gated analysis, progressive delivery, and automated verification.",
+    tools: "Canary · Blue-green · Progressive Traffic Shaping · Smoke & regression tests",
   },
   {
     number: "04",
@@ -95,7 +95,7 @@ const dashboardReleases = [
 const engagementModels = [
   {
     number: "01",
-    title: "Rapid Delivery & Architecture Audit (2–3 Weeks)",
+    title: "Rapid Delivery & Architecture Audit (2-3 Weeks)",
     description:
       "A focused diagnostic of your current CI/CD pipelines, cloud infrastructure, and testing gaps—delivering a parity QA environment and a prioritized 90-day execution roadmap.",
   },
@@ -173,14 +173,14 @@ export default function Home() {
               INDEPENDENT SOFTWARE ENGINEERING CONSULTING
             </div>
             <h1>
-              Make your next
+              Release with confidence.
               <br />
-              release your <span>best one.</span>
+              Let developers build <span>features.</span>
             </h1>
             <p className="hero-description">
-              I help engineering teams move from deployment bottlenecks to
-              dependable, automated software delivery—without compromising
-              reliability.
+              Turn rapid, AI-assisted commits into dependable production
+              deployments with automated verification gates and zero-drift
+              infrastructure.
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#contact">
