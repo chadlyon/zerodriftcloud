@@ -1,0 +1,149 @@
+step "deploy-container" {
+    name = "Deploy container"
+    properties = {
+        Octopus.Action.TargetRoles = "zero-drift-web"
+    }
+
+    action {
+        action_type = "Octopus.Script"
+        is_required = true
+        properties = {
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "Bash"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                set -euo pipefail
+
+                IMAGE_REPOSITORY="#{IMAGE_REPOSITORY}"
+                IMAGE_TAG="#{Octopus.Release.Number}"
+                IMAGE="${IMAGE_REPOSITORY}:${IMAGE_TAG}"
+                CONTAINER="#{CONTAINER_NAME}"
+                DOCKER_NETWORK="#{DOCKER_NETWORK}"
+                HOST_PORT="#{HOST_PORT}"
+                BIND_ADDRESS="#{BIND_ADDRESS}"
+                ENV_DIR="/opt/zerodriftcloud"
+                ENV_FILE="${ENV_DIR}/${CONTAINER}.env"
+
+                for name in IMAGE_REPOSITORY CONTAINER DOCKER_NETWORK HOST_PORT BIND_ADDRESS; do
+                    value="${!name}"
+                    if [ -z "$value" ]; then
+                        echo "Variable $name is empty. Set it in the Octopus project variables." >&2
+                        exit 1
+                    fi
+                done
+
+                if ! command -v docker >/dev/null 2>&1; then
+                    echo "docker is not installed or not on PATH for the Tentacle account." >&2
+                    exit 1
+                fi
+
+                # Credentials are optional. Guard the references so Octostache does not fail
+                # binding when the sensitive variables have not been created yet.
+                #{if GitHub.ContainerRegistry.Username}
+                #{if GitHub.ContainerRegistry.Token}
+                printf '%s' "#{GitHub.ContainerRegistry.Token}" | docker login ghcr.io --username "#{GitHub.ContainerRegistry.Username}" --password-stdin
+                trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+                #{else}
+                echo "GitHub.ContainerRegistry.Username is set but GitHub.ContainerRegistry.Token is missing. Set both sensitive variables, or remove both to pull a public package anonymously." >&2
+                exit 1
+                #{/if}
+                #{else}
+                #{if GitHub.ContainerRegistry.Token}
+                echo "GitHub.ContainerRegistry.Token is set but GitHub.ContainerRegistry.Username is missing. Set both sensitive variables, or remove both to pull a public package anonymously." >&2
+                exit 1
+                #{/if}
+                #{/if}
+
+                echo "Pulling $IMAGE"
+                if ! docker pull "$IMAGE"; then
+                    echo "Could not pull $IMAGE." >&2
+                    echo "If the GHCR package is private, add GitHub.ContainerRegistry.Username and GitHub.ContainerRegistry.Token as sensitive Octopus variables with read:packages scope, or make the package public." >&2
+                    exit 1
+                fi
+
+                install -d -m 0750 "$ENV_DIR"
+                umask 077
+                {
+                    printf '%s=%s\n' NODE_ENV production
+                    printf '%s=%s\n' PORT 3000
+                    #{if CONTACT_EMAIL}
+                    printf '%s=%s\n' CONTACT_EMAIL "#{CONTACT_EMAIL}"
+                    #{/if}
+                    #{if RESEND_FROM_EMAIL}
+                    printf '%s=%s\n' RESEND_FROM_EMAIL "#{RESEND_FROM_EMAIL}"
+                    #{/if}
+                    #{if RESEND_API_KEY}
+                    printf '%s=%s\n' RESEND_API_KEY "#{RESEND_API_KEY}"
+                    #{/if}
+                } > "$ENV_FILE"
+                chmod 0600 "$ENV_FILE"
+
+                if docker container inspect "$CONTAINER" >/dev/null 2>&1; then
+                    echo "Replacing existing container $CONTAINER"
+                    docker stop --time 30 "$CONTAINER" >/dev/null || true
+                    docker rm "$CONTAINER" >/dev/null || true
+                fi
+
+                echo "Starting $CONTAINER on ${BIND_ADDRESS}:${HOST_PORT}"
+                docker run -d \
+                    --name "$CONTAINER" \
+                    --network "${DOCKER_NETWORK}" \
+                    --restart unless-stopped \
+                    --env-file "$ENV_FILE" \
+                    --publish "${BIND_ADDRESS}:${HOST_PORT}:3000" \
+                    --log-opt max-size=10m \
+                    --log-opt max-file=3 \
+                    --label "com.zerodriftcloud.release=${IMAGE_TAG}" \
+                    --label "com.zerodriftcloud.environment=#{Octopus.Environment.Name}" \
+                    "$IMAGE"
+
+                docker image prune -f >/dev/null 2>&1 || true
+            EOT
+        }
+    }
+}
+
+step "verify-site" {
+    name = "Verify site"
+    properties = {
+        Octopus.Action.TargetRoles = "zero-drift-web"
+    }
+
+    action {
+        action_type = "Octopus.Script"
+        is_required = true
+        properties = {
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "Bash"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                set -euo pipefail
+
+                CONTAINER="#{CONTAINER_NAME}"
+                HOST_PORT="#{HOST_PORT}"
+                HEALTH_PATH="#{HEALTH_CHECK_PATH}"
+                URL="http://127.0.0.1:${HOST_PORT}${HEALTH_PATH}"
+
+                if [ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" != "true" ]; then
+                    echo "Container $CONTAINER is not running." >&2
+                    docker logs --tail 100 "$CONTAINER" || true
+                    exit 1
+                fi
+
+                attempt=1
+                while [ "$attempt" -le 30 ]; do
+                    if body="$(curl -fsS --max-time 5 "$URL" 2>/dev/null)" && [[ "$body" == *"Zero Drift Cloud"* ]]; then
+                        echo "Health check passed: $URL"
+                        exit 0
+                    fi
+
+                    echo "Waiting for $URL (attempt $attempt of 30)"
+                    attempt=$((attempt + 1))
+                    sleep 2
+                done
+
+                echo "Health check failed for $URL" >&2
+                docker logs --tail 100 "$CONTAINER" || true
+                exit 1
+            EOT
+        }
+    }
+}

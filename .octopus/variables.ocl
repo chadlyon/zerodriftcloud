@@ -1,0 +1,57 @@
+variable "IMAGE_REPOSITORY" {
+    value "ghcr.io/chadlyon/zerodriftcloud" {
+        description = "Container image repository built by the GitHub Actions workflow. The deployment pulls this repository tagged with the Octopus release number."
+    }
+}
+
+variable "CONTAINER_NAME" {
+    value "zerodriftcloud-preview" {
+        environment = ["preview"]
+    }
+
+    value "zerodriftcloud-production" {
+        environment = ["production"]
+    }
+}
+
+variable "DOCKER_NETWORK" {
+    value "zerodriftcloud" {
+        description = "The docker network that bridges this with the reverse proxy container."
+    }
+}
+
+variable "HOST_PORT" {
+    value "3003" {
+        environment = ["preview"],
+        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the reverse proxy on each instance forwards the public host name here."
+    }
+
+    value "3004" {
+        environment = ["production"],
+        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the reverse proxy on each instance forwards the public host name here."
+    }
+}
+
+variable "BIND_ADDRESS" {
+    value "127.0.0.1" {
+        description = "Address the container publishes on. Use 0.0.0.0 only when a load balancer in front of the instance reaches the host directly."
+    }
+}
+
+variable "HEALTH_CHECK_PATH" {
+    value "/" {
+        description = "Path the Verify site step requests on the loopback port."
+    }
+}
+
+variable "CONTACT_EMAIL" {
+    value "clyon@zerodriftcloud.com" {
+        description = "Inbox that receives contact form inquiries."
+    }
+}
+
+variable "RESEND_FROM_EMAIL" {
+    value "" {
+        description = "Resend-verified sender, for example: Zero Drift Cloud Consulting <inquiries@zerodriftcloud.com>. The contact form stays unavailable until this and RESEND_API_KEY are set."
+    }
+}

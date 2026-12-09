@@ -1,0 +1,99 @@
+name: Build, release, and deploy preview
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: octopus-preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/zerodriftcloud
+  OCTOPUS_PROJECT: Zero Drift Cloud Consulting
+  OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE || 'Default' }}
+  PREVIEW_ENVIRONMENT: Preview
+
+jobs:
+  build-and-deploy-preview:
+    name: Build image and deploy to Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute release version
+        id: version
+        run: echo "version=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE_NAME }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Create Octopus release
+        id: create_release
+        uses: OctopusDeploy/create-release-action@v4
+        env:
+          OCTOPUS_API_KEY: ${{ secrets.OCTOPUS_API_KEY }}
+          OCTOPUS_URL: ${{ secrets.OCTOPUS_SERVER_URL }}
+          OCTOPUS_SPACE: ${{ env.OCTOPUS_SPACE }}
+        with:
+          project: ${{ env.OCTOPUS_PROJECT }}
+          release_number: ${{ steps.version.outputs.version }}
+          git_ref: ${{ github.ref }}
+          git_commit: ${{ github.sha }}
+          ignore_existing: true
+          release_notes: |
+            Image: `${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}`
+            Commit: `${{ github.sha }}`
+
+      - name: Deploy release to Preview
+        id: deploy_preview
+        uses: OctopusDeploy/deploy-release-action@v4
+        env:
+          OCTOPUS_API_KEY: ${{ secrets.OCTOPUS_API_KEY }}
+          OCTOPUS_URL: ${{ secrets.OCTOPUS_SERVER_URL }}
+          OCTOPUS_SPACE: ${{ env.OCTOPUS_SPACE }}
+        with:
+          project: ${{ env.OCTOPUS_PROJECT }}
+          release_number: ${{ steps.create_release.outputs.release_number }}
+          environments: ${{ env.PREVIEW_ENVIRONMENT }}
+
+      - name: Wait for the Preview deployment
+        uses: OctopusDeploy/await-task-action@v4
+        env:
+          OCTOPUS_API_KEY: ${{ secrets.OCTOPUS_API_KEY }}
+          OCTOPUS_URL: ${{ secrets.OCTOPUS_SERVER_URL }}
+          OCTOPUS_SPACE: ${{ env.OCTOPUS_SPACE }}
+        with:
+          server_task_id: ${{ fromJson(steps.deploy_preview.outputs.server_tasks)[0].serverTaskId }}
+          timeout_after: 900
