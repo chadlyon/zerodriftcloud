@@ -102,7 +102,7 @@ Do this in order. OCL can only reference resources that already exist.
    - `Preview` containing the `Preview` environment.
    - `Production` containing the `Production` environment.
    Leave *Optional phase* unchecked on both so a release cannot skip Preview.
-4. **Project** — *Projects → Add project*: name it `Zero Drift Cloud Consulting` (the GitHub workflow expects this name). Assign the `Website` lifecycle.
+4. **Project** — *Projects → Add project*: name it `ZeroDriftCloud Web` (the GitHub workflow expects this name). Assign the `Website` lifecycle.
 5. **Sensitive variables** — *Project → Variables*:
    - `GitHub.ContainerRegistry.Username` and `GitHub.ContainerRegistry.Token` — required while the GHCR package is private (the default). The token needs `read:packages`. The deployment logs in only when both exist.
    - `RESEND_API_KEY` — optional. Without it the contact form returns `503` and shows the direct email address.

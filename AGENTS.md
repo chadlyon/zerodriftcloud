@@ -65,7 +65,7 @@ The site deploys to two Amazon Linux 2023 instances with Octopus Tentacles: `Pre
 
 Each environment runs one container from the image tag equal to `Octopus.Release.Number`, writes `/opt/zerodriftcloud/<container>.env`, and publishes to a loopback port behind a reverse proxy (`HOST_PORT` is `3003` on Preview and `3004` on Production; the container listens on `3000`). The Verify site step checks the loopback URL and expects the response to contain "Zero Drift Cloud" before the deployment succeeds. The full setup, host prerequisites, nginx snippets, GitHub secrets, and rollback steps are in `.octopus/README.md`.
 
-Octopus config-as-code stores only project-level files. Environments, deployment targets, the lifecycle, the project (`Zero Drift Cloud Consulting`), the version-control link, and sensitive variables must exist in Octopus before these OCL files load. The deployment targets use the role `zero-drift-web`. Non-sensitive values live in `variables.ocl`; never add sensitive values to it.
+Octopus config-as-code stores only project-level files. Environments, deployment targets, the lifecycle, the project (`ZeroDriftCloud Web`), the version-control link, and sensitive variables must exist in Octopus before these OCL files load. The deployment targets use the role `zero-drift-web`. Non-sensitive values live in `variables.ocl`; never add sensitive values to it.
 
 ## Environment variables
 

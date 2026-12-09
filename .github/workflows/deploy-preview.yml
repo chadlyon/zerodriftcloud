@@ -16,7 +16,7 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/zerodriftcloud
-  OCTOPUS_PROJECT: Zero Drift Cloud Consulting
+  OCTOPUS_PROJECT: ZeroDriftCloud Web
   OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE || 'Default' }}
   PREVIEW_ENVIRONMENT: Preview
 
