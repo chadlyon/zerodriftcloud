@@ -51,7 +51,7 @@ variable "CONTACT_EMAIL" {
 }
 
 variable "RESEND_FROM_EMAIL" {
-    value "" {
+    value "Zero Drift Cloud Consulting <clyon@zerodriftcloud.com>" {
         description = "Resend-verified sender, for example: Zero Drift Cloud Consulting <inquiries@zerodriftcloud.com>. The contact form stays unavailable until this and RESEND_API_KEY are set."
     }
 }
