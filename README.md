@@ -60,6 +60,11 @@ instance at `https://preview.zerodriftcloud.com`. Production promotion is a
 manual Octopus action and is blocked until the same release has been verified on
 preview.
 
+Pull requests into `main` run `.github/workflows/pr-checks.yml`, which
+typechecks, builds, and starts the Docker image without any secrets. Make its
+two jobs required status checks in branch protection so a PR cannot merge
+until they pass.
+
 The Octopus configuration lives in [`.octopus/`](.octopus/). See
 [`.octopus/README.md`](.octopus/README.md) for the one-time Octopus setup, host
 prerequisites, variables, GitHub secrets, and promotion/rollback steps.
