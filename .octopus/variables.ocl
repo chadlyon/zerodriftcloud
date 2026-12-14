@@ -44,6 +44,24 @@ variable "HEALTH_CHECK_PATH" {
     }
 }
 
+variable "PUBLIC_URLS" {
+    value "https://preview.zerodriftcloud.com/" {
+        environment = ["preview"]
+        description = "Space-separated public URLs the Check public site step requests after deployment."
+    }
+
+    value "https://zerodriftcloud.com/ https://www.zerodriftcloud.com/" {
+        environment = ["production"]
+        description = "Space-separated public URLs the Check public site step requests after deployment."
+    }
+}
+
+variable "PREVIEW_URL" {
+    value "https://preview.zerodriftcloud.com/" {
+        description = "Shown in the production approval instructions so the approver can review Preview first."
+    }
+}
+
 variable "CONTACT_EMAIL" {
     value "clyon@zerodriftcloud.com" {
         description = "Inbox that receives contact form inquiries."
