@@ -23,12 +23,12 @@ variable "DOCKER_NETWORK" {
 variable "HOST_PORT" {
     value "3003" {
         environment = ["preview"]
-        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the reverse proxy on each instance forwards the public host name here."
+        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the Verify site step checks this port on the instance."
     }
 
     value "3004" {
         environment = ["production"]
-        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the reverse proxy on each instance forwards the public host name here."
+        description = "Loopback port the container publishes. It must differ from other projects on the same instance; the Verify site step checks this port on the instance."
     }
 }
 

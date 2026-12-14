@@ -24,7 +24,7 @@ The `Website` lifecycle refuses to promote a release to **Production** until tha
 
 ## 1. Host prerequisites
 
-Both instances are Amazon Linux 2023. Run these on each one:
+Preview and Production run on **one** Amazon Linux 2023 instance with one Octopus Tentacle. Each environment gets its own named container, and HAProxy, also running in Docker, routes each public host name to the right container. Run these on the instance:
 
 ```sh
 sudo dnf update -y
@@ -36,68 +36,59 @@ sudo usermod -aG docker <tentacle-service-account>
 sudo systemctl restart tentacle
 ```
 
-Create the directory the deployment writes environment files into:
+Create the directory the deployment writes environment files into, and the Docker network that HAProxy and the site containers share (`DOCKER_NETWORK`):
 
 ```sh
 sudo mkdir -p /opt/zerodriftcloud
+sudo docker network create zerodriftcloud
 ```
 
-`curl` is present on stock AL2023 and is used by the verify step.
-
-Each instance runs one container on a loopback port: `127.0.0.1:3003` for **Preview** and `127.0.0.1:3004` for **Production**. Those ports are deliberately different from the ports used by other sites on the same instances. The public host names terminate TLS in a reverse proxy on the same instance (nginx is shown below) or in an AWS load balancer.
+`curl` is present on stock AL2023 and is used by the verify and public check steps.
 
 The Tentacle account must be able to run `docker` and write `/opt/zerodriftcloud`. The Linux Tentacle installs as `root` by default, which satisfies both.
 
-### nginx reverse proxy (preview instance)
+### Containers and ports
 
-```nginx
-server {
-    listen 80;
-    server_name preview.zerodriftcloud.com;
+| Environment | Container (`CONTAINER_NAME`) | Loopback port (`HOST_PORT`) | Container port |
+| --- | --- | --- | --- |
+| Preview | `zerodriftcloud-preview` | `127.0.0.1:3003` | `3000` |
+| Production | `zerodriftcloud-production` | `127.0.0.1:3004` | `3000` |
 
-    add_header X-Robots-Tag "noindex, nofollow" always;
+HAProxy reaches each container by name on port `3000` over the shared Docker network. The loopback ports are used by the **Verify site** step, and must stay clear of other sites on the instance.
 
-    location / {
-        proxy_pass http://127.0.0.1:3003;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 60s;
-    }
-}
+### HAProxy routing
+
+HAProxy runs as its own container on the `zerodriftcloud` network, publishes ports 80 and 443, terminates TLS, and picks a backend from the `Host` header. A minimal example (adjust certificate paths and any other sites on the instance):
+
+```haproxy
+frontend https
+    bind :80
+    bind :443 ssl crt /usr/local/etc/haproxy/certs/
+    http-request redirect scheme https unless { ssl_fc }
+    use_backend zerodriftcloud_preview if { hdr(host),field(1,:) -i preview.zerodriftcloud.com }
+    use_backend zerodriftcloud_production if { hdr(host),field(1,:) -i zerodriftcloud.com www.zerodriftcloud.com }
+
+backend zerodriftcloud_preview
+    http-response set-header X-Robots-Tag "noindex, nofollow"
+    server preview zerodriftcloud-preview:3000 check resolvers docker init-addr none
+
+backend zerodriftcloud_production
+    server production zerodriftcloud-production:3000 check resolvers docker init-addr none
+
+resolvers docker
+    nameserver dns 127.0.0.11:53
 ```
 
-The `X-Robots-Tag` header keeps the preview host out of search results. If preview should be private, add HTTP basic auth to this server block or restrict it with security-group rules.
+The `docker` resolver lets HAProxy start before a site container exists and pick up the new container after each deployment replaces it. The `X-Robots-Tag` header keeps the preview host out of search results.
 
-### nginx reverse proxy (production instance)
-
-```nginx
-server {
-    listen 80;
-    server_name zerodriftcloud.com www.zerodriftcloud.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:3004;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 60s;
-    }
-}
-```
-
-Add TLS with certbot or terminate TLS in an AWS ALB with an ACM certificate. If an ALB reaches the instance directly, set the `BIND_ADDRESS` variable to `0.0.0.0` and restrict the instance security group to the load balancer.
+DNS for `zerodriftcloud.com`, `www.zerodriftcloud.com`, and `preview.zerodriftcloud.com` points at the instance's public address. The **Check public site** step requests those host names from the instance itself, so the security group must allow HTTPS from the instance's own public address as well as from visitors.
 
 ## 2. Create the shared Octopus resources
 
 Do this in order. OCL can only reference resources that already exist.
 
 1. **Environments** — *Infrastructure → Environments*: create `Preview` and `Production` if they do not already exist.
-2. **Deployment targets** — register both Tentacles. Give each one the role `zero-drift-web` and put one in `Preview` and the other in `Production`.
+2. **Deployment target** — register the instance's Tentacle once. Give it the role `zero-drift-web` and add it to **both** the `Preview` and `Production` environments. The environment-scoped variables keep the two containers apart.
 3. **Lifecycle** — *Library → Lifecycles*: create `Website` with two phases, or reuse the existing `Website` lifecycle if another site already defines it:
    - `Preview` containing the `Preview` environment.
    - `Production` containing the `Production` environment.
