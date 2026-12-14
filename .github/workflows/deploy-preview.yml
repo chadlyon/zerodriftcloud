@@ -19,6 +19,7 @@ env:
   OCTOPUS_PROJECT: ZeroDriftCloud Web
   OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE || 'Default' }}
   PREVIEW_ENVIRONMENT: Preview
+  PREVIEW_URL: ${{ vars.PREVIEW_URL || 'https://preview.zerodriftcloud.com' }}
 
 jobs:
   build-and-deploy-preview:
@@ -97,3 +98,8 @@ jobs:
         with:
           server_task_id: ${{ fromJson(steps.deploy_preview.outputs.server_tasks)[0].serverTaskId }}
           timeout_after: 900
+
+      # The Octopus verify step only checks the container on the host. This
+      # checks the public Preview URL through DNS, TLS, and the reverse proxy.
+      - name: Smoke test Preview
+        run: scripts/smoke-test.sh "$PREVIEW_URL"

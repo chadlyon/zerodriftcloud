@@ -68,16 +68,17 @@ jobs:
           tags: zerodriftcloud:pr-check
           cache-from: type=gha
 
-      # Mirrors the Octopus "Verify site" step: the container must start and
-      # serve a page containing the expected content.
-      - name: Run container and check the home page
+      # Waits like the Octopus "Verify site" step, then runs the same smoke
+      # test that checks Preview after each deploy.
+      - name: Run container and smoke test it
         run: |
           docker run -d --name zdc-pr-check -p 127.0.0.1:3000:3000 zerodriftcloud:pr-check
           url="http://127.0.0.1:3000/"
           for attempt in $(seq 1 30); do
             if body="$(curl -fsS --max-time 5 "$url" 2>/dev/null)" && [[ "$body" == *"Zero Drift Cloud"* ]]; then
               echo "Site responded with expected content on attempt $attempt."
-              exit 0
+              scripts/smoke-test.sh "http://127.0.0.1:3000"
+              exit $?
             fi
             sleep 2
           done

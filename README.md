@@ -65,6 +65,14 @@ typechecks, builds, and starts the Docker image without any secrets. Make its
 two jobs required status checks in branch protection so a PR cannot merge
 until they pass.
 
+After each Preview deploy, the workflow runs `scripts/smoke-test.sh` against
+`https://preview.zerodriftcloud.com` (set the `PREVIEW_URL` repository variable
+to change it). You can run it against any copy of the site:
+
+```sh
+scripts/smoke-test.sh http://localhost:3000
+```
+
 The Octopus configuration lives in [`.octopus/`](.octopus/). See
 [`.octopus/README.md`](.octopus/README.md) for the one-time Octopus setup, host
 prerequisites, variables, GitHub secrets, and promotion/rollback steps.

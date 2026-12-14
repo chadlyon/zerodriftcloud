@@ -46,7 +46,8 @@ Verify changes with `npm run typecheck` and `npm run build`. For UI work, also l
 - `Dockerfile` — multi-stage Node 20 Bookworm build that runs the standalone server as the unprivileged `nextjs` user on port 3000.
 - `.octopus/` — Octopus config-as-code: `deployment_process.ocl` (deploy and verify Bash steps), `variables.ocl`, `deployment_settings.ocl`, and `README.md` with the one-time setup guide.
 - `.github/workflows/deploy-preview.yml` — builds and pushes the GHCR image, creates an Octopus release, and deploys it to Preview.
-- `.github/workflows/pr-checks.yml` — runs on pull requests into `main` with no secrets: typecheck, production build, and a local Docker build that must serve the home page. Nothing is pushed or deployed.
+- `.github/workflows/pr-checks.yml` — runs on pull requests into `main` with no secrets: typecheck, production build, and a local Docker build that must pass `scripts/smoke-test.sh`. Nothing is pushed or deployed.
+- `scripts/smoke-test.sh <base-url>` — checks the home page sections, in-page link targets, static files, 404 handling, and that `/api/contact` rejects an empty submission (never sends email). Runs in PR checks against the local container and in `deploy-preview.yml` against the public Preview URL (override with the `PREVIEW_URL` repository variable). `#booking-link` is allowed as a known placeholder through `SMOKE_ALLOWED_MISSING_ANCHORS`; remove it from the default once the real booking link exists.
 
 Imports use the `@/*` alias rooted at the repo, for example `@/app/components/contact-form`.
 
