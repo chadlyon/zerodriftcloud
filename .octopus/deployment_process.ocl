@@ -1,3 +1,27 @@
+step "approve-production" {
+    name = "Approve production release"
+
+    action {
+        action_type = "Octopus.Manual"
+        environments = ["production"]
+        properties = {
+            Octopus.Action.Manual.BlockConcurrentDeployments = "False"
+            Octopus.Action.Manual.Instructions = <<-EOT
+                Promote release #{Octopus.Release.Number} to Production.
+
+                Before approving, confirm:
+                - The GitHub Actions run for this release passed, including the "Smoke test Preview" step.
+                - #{PREVIEW_URL} shows the change you expect.
+                - The image and commit below are the ones you reviewed.
+
+                Release notes from CI:
+                #{Octopus.Release.Notes}
+            EOT
+            Octopus.Action.RunOnServer = "false"
+        }
+    }
+}
+
 step "deploy-container" {
     name = "Deploy container"
     properties = {
@@ -143,6 +167,72 @@ step "verify-site" {
                 echo "Health check failed for $URL" >&2
                 docker logs --tail 100 "$CONTAINER" || true
                 exit 1
+            EOT
+        }
+    }
+}
+
+step "check-public-site" {
+    name = "Check public site"
+    properties = {
+        Octopus.Action.TargetRoles = "zero-drift-web"
+    }
+
+    action {
+        action_type = "Octopus.Script"
+        is_required = true
+        properties = {
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "Bash"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                set -euo pipefail
+
+                # Checks the public host names through DNS, TLS, and the reverse
+                # proxy after the loopback check passed. It runs on Preview first,
+                # so a routing or certificate problem shows up before Production.
+                CONTAINER="#{CONTAINER_NAME}"
+                RELEASE="#{Octopus.Release.Number}"
+                PUBLIC_URLS="#{PUBLIC_URLS}"
+
+                if [ -z "$PUBLIC_URLS" ]; then
+                    echo "Variable PUBLIC_URLS is empty. Set it in the Octopus project variables." >&2
+                    exit 1
+                fi
+
+                running_release="$(docker inspect --format '{{ index .Config.Labels "com.zerodriftcloud.release" }}' "$CONTAINER" 2>/dev/null || true)"
+                if [ "$running_release" != "$RELEASE" ]; then
+                    echo "Container $CONTAINER is running release '$running_release', expected '$RELEASE'." >&2
+                    exit 1
+                fi
+                echo "Container $CONTAINER is running release $RELEASE."
+
+                failed=0
+                for url in $PUBLIC_URLS; do
+                    ok=0
+                    attempt=1
+                    while [ "$attempt" -le 10 ]; do
+                        if body="$(curl -fsSL --max-time 10 "$url" 2>/dev/null)" && [[ "$body" == *"Zero Drift Cloud"* ]]; then
+                            ok=1
+                            break
+                        fi
+                        echo "Waiting for $url (attempt $attempt of 10)"
+                        attempt=$((attempt + 1))
+                        sleep 3
+                    done
+
+                    if [ "$ok" -eq 1 ]; then
+                        echo "Public check passed: $url"
+                    else
+                        echo "Public check failed: $url" >&2
+                        curl -sS -o /dev/null -w 'Last response: HTTP %{http_code}\n' --max-time 10 "$url" >&2 || true
+                        failed=1
+                    fi
+                done
+
+                if [ "$failed" -ne 0 ]; then
+                    echo "The container is healthy locally but the public site is not serving it. Check DNS, TLS certificates, and HAProxy routing." >&2
+                    exit 1
+                fi
             EOT
         }
     }

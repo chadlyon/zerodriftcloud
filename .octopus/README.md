@@ -4,7 +4,7 @@ This directory holds the Octopus [configuration as code](https://octopus.com/doc
 
 | File | Purpose |
 | --- | --- |
-| `deployment_process.ocl` | Two Bash steps that pull the image, start the container, and verify the site. |
+| `deployment_process.ocl` | A Production-only approval step, then Bash steps that pull the image, start the container, verify it on the loopback port, and check the public URLs. |
 | `variables.ocl` | Non-sensitive variables, scoped to the `preview` and `production` environment slugs. |
 | `deployment_settings.ocl` | Default connectivity and versioning settings. |
 
@@ -139,6 +139,8 @@ Non-sensitive values are in `variables.ocl`; sensitive values are created in the
 | `HOST_PORT` | Preview / Production | `3003` / `3004` | Loopback port published by the container. Keep it distinct from other projects on the same instance. |
 | `BIND_ADDRESS` | All | `127.0.0.1` | Use `0.0.0.0` only for an ALB that reaches the host directly. |
 | `HEALTH_CHECK_PATH` | All | `/` | Path requested by the verify step. |
+| `PUBLIC_URLS` | Preview / Production | `https://preview.zerodriftcloud.com/` / `https://zerodriftcloud.com/ https://www.zerodriftcloud.com/` | Space-separated public URLs requested by the Check public site step. |
+| `PREVIEW_URL` | All | `https://preview.zerodriftcloud.com/` | Shown in the Production approval instructions. |
 | `CONTACT_EMAIL` | All | `clyon@zerodriftcloud.com` | Contact form recipient. |
 | `RESEND_FROM_EMAIL` | All | empty | Resend-verified sender, for example `Zero Drift Cloud Consulting <inquiries@zerodriftcloud.com>`. |
 
@@ -171,9 +173,11 @@ Run the workflow once, then make sure the GHCR package is visible to the Tentacl
 
 ## 5. Promote and roll back
 
-1. Open `https://preview.zerodriftcloud.com`, then compare it with `https://zerodriftcloud.com`.
+1. Open `https://preview.zerodriftcloud.com`, then compare it with `https://zerodriftcloud.com`. The GitHub Actions run for the release should show **Smoke test Preview** passing.
 2. In Octopus, open the project's release and choose **Deploy to Production**. The `Website` lifecycle blocks this until the same release has been deployed to Preview.
-3. To roll back, select an earlier release and deploy it to Production. Image tags are immutable, so the previous image is pulled again and the container is replaced.
+3. The deployment pauses at **Approve production release**, which runs only in Production. Its instructions show the release number and the CI release notes (image tag and commit). Assign the intervention to yourself and choose **Proceed**, or **Abort** to stop without changing Production.
+4. After the container starts, **Verify site** checks the loopback port and **Check public site** confirms that the container runs this release and that `https://zerodriftcloud.com` and `https://www.zerodriftcloud.com` serve the site through DNS, TLS, and HAProxy. A failure here means the container is healthy but the public route is not.
+5. To roll back, select an earlier release and deploy it to Production. Image tags are immutable, so the previous image is pulled again and the container is replaced.
 
 ## Troubleshooting
 
@@ -184,4 +188,5 @@ Run the workflow once, then make sure the GHCR package is visible to the Tentacl
 | `docker: command not found` | Docker is installed for the Tentacle account (`sudo dnf install -y docker`, group membership, or run the Tentacle as root). |
 | Health check fails | The step prints the last 100 container log lines. Confirm the container starts on port `3000` and `/` renders the page. |
 | `bind: address already in use` | Another process or container owns `HOST_PORT` on that instance. Pick an unused port in `variables.ocl` and update the reverse proxy. |
+| Check public site fails but Verify site passed | The container is fine; the public route is not. Check DNS, the TLS certificate, and the HAProxy backend for that host name. The step runs on the instance itself, so the security group must also allow HTTPS from the instance's own public address. |
 | Contact form returns `503` | `RESEND_API_KEY`, `CONTACT_EMAIL`, and `RESEND_FROM_EMAIL` must all be set; verify the sender domain with Resend. |
