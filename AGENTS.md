@@ -46,6 +46,7 @@ Verify changes with `npm run typecheck` and `npm run build`. For UI work, also l
 - `Dockerfile` — multi-stage Node 20 Bookworm build that runs the standalone server as the unprivileged `nextjs` user on port 3000.
 - `.octopus/` — Octopus config-as-code: `deployment_process.ocl` (deploy and verify Bash steps), `variables.ocl`, `deployment_settings.ocl`, and `README.md` with the one-time setup guide.
 - `.github/workflows/deploy-preview.yml` — builds and pushes the GHCR image, creates an Octopus release, and deploys it to Preview.
+- `.github/workflows/pr-checks.yml` — runs on pull requests into `main` with no secrets: typecheck, production build, and a local Docker build that must serve the home page. Nothing is pushed or deployed.
 
 Imports use the `@/*` alias rooted at the repo, for example `@/app/components/contact-form`.
 
