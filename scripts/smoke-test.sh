@@ -7,9 +7,6 @@
 # Checks the pages and files a visitor relies on, that every in-page link
 # points at a section that exists, and that the contact API is up. The
 # contact check sends a deliberately invalid request, so it never sends email.
-#
-# SMOKE_ALLOWED_MISSING_ANCHORS: space-separated in-page anchors that are known
-# placeholders and may be missing (default: "booking-link").
 
 set -uo pipefail
 
@@ -19,7 +16,7 @@ if [[ -z "$base_url" ]]; then
   exit 2
 fi
 base_url="${base_url%/}"
-allowed_missing=" ${SMOKE_ALLOWED_MISSING_ANCHORS-booking-link} "
+booking_url="https://cal.com/clyon"
 
 failures=0
 pass() { echo "PASS  $*"; }
@@ -65,12 +62,17 @@ if [[ "$home_status" == "200" ]] && grep -qF "Zero Drift Cloud" "$home"; then
   for anchor in $(grep -oE 'href="#[^"]+"' "$home" | sed -E 's/href="#([^"]+)"/\1/' | sort -u); do
     if grep -qF "id=\"$anchor\"" "$home"; then
       pass "In-page link #$anchor has a target"
-    elif [[ "$allowed_missing" == *" $anchor "* ]]; then
-      echo "WARN  In-page link #$anchor has no target (known placeholder)"
     else
       fail "In-page link #$anchor has no target"
     fi
   done
+
+  # The booking button must point at the real scheduling page.
+  if grep -qF "href=\"$booking_url\"" "$home"; then
+    pass "Booking link points at $booking_url"
+  else
+    fail "Home page has no booking link to $booking_url"
+  fi
 else
   fail "GET / returned HTTP $home_status or lacked 'Zero Drift Cloud'"
 fi

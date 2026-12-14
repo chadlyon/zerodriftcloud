@@ -461,7 +461,12 @@ export default function Home() {
           </div>
           <div className="contact-form-column">
             <div className="contact-actions">
-              <a className="button button-primary contact-booking" href="#booking-link">
+              <a
+                className="button button-primary contact-booking"
+                href="https://cal.com/clyon"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Book a 15-Minute Intro Call
               </a>
               <a

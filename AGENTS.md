@@ -47,7 +47,7 @@ Verify changes with `npm run typecheck` and `npm run build`. For UI work, also l
 - `.octopus/` — Octopus config-as-code: `deployment_process.ocl` (deploy and verify Bash steps), `variables.ocl`, `deployment_settings.ocl`, and `README.md` with the one-time setup guide.
 - `.github/workflows/deploy-preview.yml` — builds and pushes the GHCR image, creates an Octopus release, and deploys it to Preview.
 - `.github/workflows/pr-checks.yml` — runs on pull requests into `main` with no secrets: typecheck, production build, and a local Docker build that must pass `scripts/smoke-test.sh`. Nothing is pushed or deployed.
-- `scripts/smoke-test.sh <base-url>` — checks the home page sections, in-page link targets, static files, 404 handling, and that `/api/contact` rejects an empty submission (never sends email). Runs in PR checks against the local container and in `deploy-preview.yml` against the public Preview URL (override with the `PREVIEW_URL` repository variable). `#booking-link` is allowed as a known placeholder through `SMOKE_ALLOWED_MISSING_ANCHORS`; remove it from the default once the real booking link exists.
+- `scripts/smoke-test.sh <base-url>` — checks the home page sections, in-page link targets, static files, 404 handling, and that `/api/contact` rejects an empty submission (never sends email). Runs in PR checks against the local container and in `deploy-preview.yml` against the public Preview URL (override with the `PREVIEW_URL` repository variable). It also requires the booking button to link to `https://cal.com/clyon`; update `booking_url` in the script if the scheduling page changes.
 
 Imports use the `@/*` alias rooted at the repo, for example `@/app/components/contact-form`.
 
@@ -96,7 +96,7 @@ If any of the three Resend variables is missing, `POST /api/contact` returns `50
 - The workflow pins the GHCR image name to lowercase (`ghcr.io/<owner>/zerodriftcloud`). Docker image references reject uppercase, so don't replace it with `${{ github.repository }}` (`ZeroDriftCloud` contains uppercase letters).
 - Adding a non-sensitive variable to the Octopus UI writes it back to `variables.ocl`; prefer editing the file and let Octopus commit the change. Sensitive values must be created in the UI and never appear in `.octopus/`.
 - Octopus binds variables before the shell runs, and an unguarded `#{Variable}` that does not exist aborts the deployment with `The following tokens were unable to be evaluated`. Optional sensitive values (`RESEND_API_KEY`, `GitHub.ContainerRegistry.Username`, `GitHub.ContainerRegistry.Token`, `RESEND_FROM_EMAIL`) must stay inside `#{if ...}...#{/if}` guards in `.octopus/deployment_process.ocl`. Inside `#{if}`, a missing variable is simply falsy; the untaken branch is never evaluated.
-- Two links in `app/page.tsx` are placeholders: the booking CTA points at `#booking-link` and the LinkedIn link points at `https://linkedin.com`. Replace them when the real scheduling and profile URLs are available.
+- The booking CTA in `app/page.tsx` opens Chad's Cal.com page (`https://cal.com/clyon`) in a new tab. The LinkedIn link is still a placeholder (`https://linkedin.com`); replace it when the real profile URL is available.
 - The canonical site URL is the apex domain (`https://zerodriftcloud.com`) in `app/layout.tsx`, `robots.txt`, and `sitemap.xml`; `www.zerodriftcloud.com` is served by the same production instance.
 
 ## Git
