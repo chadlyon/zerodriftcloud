@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 870" width="1400" height="870" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/>
+    </marker>
+    <style>
+      .t{fill:#0f172a;font-size:15px}
+      .s{fill:#475569;font-size:13px}
+      .b{font-weight:700}
+      .w{fill:#ffffff}
+      .h{font-size:16px;font-weight:700;fill:#ffffff;letter-spacing:.3px}
+      .lbl{fill:#334155;font-size:12.5px;font-weight:600}
+      .ln{stroke:#475569;stroke-width:2;fill:none}
+      .lnB{stroke:#1d4ed8;stroke-width:2;fill:none}
+      .mono{font-family:'JetBrains Mono',Consolas,Menlo,monospace;font-size:12.5px;fill:#0f172a}
+    </style>
+  </defs>
+
+  <rect width="1400" height="870" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="30" y="44" font-size="24" font-weight="800" fill="#0f172a">From pull request to production</text>
+  <text x="30" y="72" class="s" font-size="15">GitHub Actions owns CI. Octopus Deploy owns CD. One release number (1.0.N) ties the halves together.</text>
+
+  <!-- 1. Change -->
+  <rect x="30" y="130" width="190" height="235" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="50" y="162" class="lbl">1 · CHANGE</text>
+  <text x="50" y="196" class="t b">Engineer or</text>
+  <text x="50" y="216" class="t b">AI agent</text>
+  <text x="50" y="246" class="s">opens a pull</text>
+  <text x="50" y="264" class="s">request against</text>
+  <text x="50" y="282" class="s">the repository</text>
+
+  <line x1="220" y1="248" x2="258" y2="248" class="ln" marker-end="url(#ar)"/>
+
+  <!-- 2. Gate: PR review -->
+  <rect x="260" y="130" width="160" height="235" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="278" y="162" class="lbl" fill="#92400e">2 · HUMAN GATE</text>
+  <text x="278" y="196" class="t b">Review + PR</text>
+  <text x="278" y="216" class="t b">checks</text>
+  <text x="278" y="246" class="s">Typecheck, build,</text>
+  <text x="278" y="264" class="s">container smoke</text>
+  <text x="278" y="282" class="s">test must pass.</text>
+  <text x="278" y="312" class="s">I decide what</text>
+  <text x="278" y="330" class="s">merges.</text>
+
+  <line x1="420" y1="248" x2="468" y2="248" class="ln" marker-end="url(#ar)"/>
+  <text x="426" y="238" class="lbl" font-size="11">merge</text>
+
+  <!-- 3. CI band -->
+  <rect x="470" y="130" width="400" height="235" rx="12" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+  <path d="M470,142 a12,12 0 0 1 12,-12 h376 a12,12 0 0 1 12,12 v28 h-400 z" fill="#24292f"/>
+  <text x="488" y="156" class="h">3 · CI · GitHub Actions</text>
+  <g>
+    <rect x="490" y="184" width="360" height="36" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="207" class="t">Build the Docker image (Buildx)</text>
+    <rect x="490" y="227" width="360" height="36" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="250" class="t">Push to GHCR as <tspan class="mono" font-weight="700">:1.0.N</tspan> + latest</text>
+    <rect x="490" y="270" width="360" height="36" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="293" class="t">Create Octopus release <tspan class="mono" font-weight="700">1.0.N</tspan></text>
+    <rect x="490" y="313" width="360" height="36" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="336" class="t">Deploy to Preview, wait, smoke test</text>
+  </g>
+
+  <path d="M850,331 H890 V238 H924" class="lnB" marker-end="url(#arB)"/>
+
+  <!-- 4. CD band -->
+  <rect x="910" y="130" width="460" height="235" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <path d="M910,142 a12,12 0 0 1 12,-12 h436 a12,12 0 0 1 12,12 v28 h-460 z" fill="#1e3a8a"/>
+  <text x="928" y="156" class="h">4 · CD · Octopus Deploy lifecycle</text>
+
+  <rect x="926" y="190" width="120" height="96" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="942" y="218" class="t b">Preview</text>
+  <text x="942" y="242" class="s">automatic</text>
+  <text x="942" y="260" class="s">on every</text>
+  <text x="942" y="278" class="s">merge</text>
+
+  <line x1="1046" y1="238" x2="1068" y2="238" class="lnB" marker-end="url(#arB)"/>
+
+  <rect x="1070" y="190" width="132" height="96" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="1082" y="212" class="lbl" fill="#92400e" font-size="11">HUMAN GATE</text>
+  <text x="1082" y="236" class="t b">Approve +</text>
+  <text x="1082" y="256" class="t b">promote</text>
+  <text x="1082" y="276" class="s">same release</text>
+
+  <line x1="1202" y1="238" x2="1224" y2="238" class="lnB" marker-end="url(#arB)"/>
+
+  <rect x="1226" y="190" width="128" height="96" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="1240" y="218" class="t b">Production</text>
+  <text x="1240" y="242" class="s">no rebuild,</text>
+  <text x="1240" y="260" class="s">exact image</text>
+  <text x="1240" y="278" class="s">from Preview</text>
+
+  <text x="928" y="318" class="s">Every deployment runs the same steps on the target:</text>
+  <text x="928" y="342" class="t"><tspan class="b">deploy-container</tspan> → <tspan class="b">verify-site</tspan> → <tspan class="b">check-public-site</tspan></text>
+
+  <!-- Arrow CI -> GHCR -->
+  <line x1="595" y1="365" x2="595" y2="438" class="ln" marker-end="url(#ar)"/>
+  <text x="605" y="408" class="lbl">push image</text>
+
+  <!-- GHCR -->
+  <rect x="470" y="440" width="250" height="110" rx="12" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+  <text x="490" y="470" class="lbl">ARTIFACT</text>
+  <text x="490" y="496" class="t b">GitHub Container Registry</text>
+  <text x="490" y="522" class="mono">zerodriftcloud:1.0.N</text>
+  <text x="490" y="540" class="s" font-size="12">immutable, versioned image</text>
+
+  <!-- Arrow Octopus -> Tentacle -->
+  <line x1="990" y1="365" x2="990" y2="468" class="lnB" marker-end="url(#arB)"/>
+  <text x="1000" y="408" class="lbl" fill="#1e3a8a">runs steps via Tentacle</text>
+
+  <!-- 5. EC2 host -->
+  <rect x="760" y="420" width="610" height="420" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="780" y="447" class="lbl" fill="#9a3412">5 · ONE EC2 INSTANCE · AMAZON LINUX 2023 · DOCKER</text>
+
+  <rect x="790" y="470" width="270" height="80" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="808" y="500" class="t b">Octopus Tentacle</text>
+  <text x="808" y="522" class="s">pulls 1.0.N, swaps the container,</text>
+  <text x="808" y="540" class="s">checks the site responds</text>
+
+  <!-- GHCR -> Tentacle -->
+  <line x1="720" y1="510" x2="788" y2="510" class="ln" marker-end="url(#ar)"/>
+  <text x="726" y="500" class="lbl" font-size="11">pull</text>
+
+  <!-- Tentacle -> containers -->
+  <path d="M1060,510 H1225 V598" class="lnB" marker-end="url(#arB)"/>
+  <text x="1110" y="500" class="lbl" fill="#1e3a8a">replace + verify</text>
+
+  <rect x="790" y="610" width="200" height="200" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="808" y="640" class="t b">HAProxy</text>
+  <text x="808" y="662" class="s">in Docker</text>
+  <text x="808" y="700" class="s">routes each request</text>
+  <text x="808" y="718" class="s">to a named container</text>
+  <text x="808" y="736" class="s">by its Host header</text>
+
+  <rect x="1100" y="600" width="250" height="88" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1118" y="628" class="t b">Preview container</text>
+  <text x="1118" y="650" class="mono">zerodriftcloud-preview</text>
+  <text x="1118" y="672" class="s" font-size="12">:3000 · preview env values</text>
+
+  <rect x="1100" y="712" width="250" height="88" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="2.5"/>
+  <text x="1118" y="740" class="t b">Production container</text>
+  <text x="1118" y="762" class="mono">zerodriftcloud-production</text>
+  <text x="1118" y="784" class="s" font-size="12">:3000 · production env values</text>
+
+  <line x1="990" y1="660" x2="1098" y2="644" class="ln" marker-end="url(#ar)"/>
+  <line x1="990" y1="760" x2="1098" y2="756" class="ln" marker-end="url(#ar)"/>
+
+  <!-- Traffic -->
+  <text x="30" y="620" class="lbl">TRAFFIC · DNS points both names at the instance</text>
+  <rect x="30" y="636" width="330" height="58" rx="29" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="54" y="661" class="mono" font-weight="700">preview.zerodriftcloud.com</text>
+  <text x="54" y="680" class="s" font-size="12">me, checking the merged change</text>
+  <rect x="30" y="726" width="330" height="58" rx="29" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="54" y="751" class="mono" font-weight="700">zerodriftcloud.com</text>
+  <text x="54" y="770" class="s" font-size="12">real visitors</text>
+  <line x1="360" y1="665" x2="788" y2="665" class="ln" marker-end="url(#ar)"/>
+  <line x1="360" y1="755" x2="788" y2="755" class="ln" marker-end="url(#ar)"/>
+
+  <!-- Legend -->
+  <rect x="30" y="440" width="22" height="16" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="62" y="453" class="s">Human decision point</text>
+  <rect x="30" y="470" width="22" height="16" rx="4" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+  <text x="62" y="483" class="s">GitHub (CI + artifact)</text>
+  <rect x="30" y="500" width="22" height="16" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="62" y="513" class="s">Octopus (CD + promotion)</text>
+  <text x="30" y="548" class="s" font-size="12.5">Rollback = promote an earlier release.</text>
+  <text x="30" y="566" class="s" font-size="12.5">Nothing is rebuilt on the server.</text>
+</svg>

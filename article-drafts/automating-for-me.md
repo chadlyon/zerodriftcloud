@@ -1,131 +1,139 @@
-# Automating For Me: Octopus, GitHub Actions, and a Website that Needed a Pipeline
+# GitHub Actions for CI, Octopus for CD
 
-## Introduction: The Best Lab was the Website I Already Had
+*A Jenkins guy splits build from deploy, and why your team might want to as well*
 
-I wanted to get hands-on with a different part of the delivery stack. My background was built around Jenkins, AWS, Ansible, and Terraform. I knew how those tools fit together, but I also wanted to learn Octopus Deploy, Azure DevOps, and Bicep by using them to solve a real problem instead of just reading about them.
+If you've spent years running Jenkins, you've probably been asked some version of this question: "Should we move off Jenkins, and what should we move to?" I've been asked it plenty. I've built and run delivery pipelines around Jenkins, AWS, Ansible, and Terraform for a long time, so I had opinions. What I didn't have was hands-on time with the newer split that a lot of teams are landing on: GitHub Actions for CI and a dedicated deployment tool like Octopus Deploy for CD.
 
-I first wrote a .NET web application and automated its deployment through Azure DevOps with Octopus deploying to an Azure App Service which I have some serious gripes with but I'll save those gripes for my next article :smirk:. A small app would give me something concrete to build, package, and release. But before I got very far down that road, I noticed a more immediate opportunity: I already had [Zero Drift Cloud](https://zerodriftcloud.com) running on EC2, and deploying changes to it was still largely a manual task.
+So I built one. Not a demo app, but the real pipeline that now deploys this site, [Zero Drift Cloud](https://zerodriftcloud.com).
 
-That was the moment the learning project became useful. Octopus could register one of its Tentacles with the instance and use that target to run deployment steps there. I didn't have to begin by rebuilding my infrastructure or inventing a hypothetical application. I could start with the live website and automate the part that was missing: getting a known build onto the server, checking that it came up, and making production promotion deliberate.
+This article is for two kinds of readers:
 
-The end result is a two-part pipeline. GitHub Actions builds and publishes the container, creates an Octopus release, and deploys it to Preview. Octopus handles the deployment process on the EC2 target. After Preview is verified, I can promote that same release to Production.
+- **Engineers choosing CI/CD tooling.** You'll get the actual design, the parts that broke, and a plain "use this if..." comparison of Jenkins, GitHub Actions, and Octopus.
+- **Engineering leaders whose delivery process feels slower or riskier than it should.** You'll get the shape of a pipeline where releases are boring, every production change traces back to a reviewed commit, and a human still decides what goes live.
 
-This isn't a claim that I finished learning Azure DevOps or Bicep in one project. It was a practical detour: I got to understand Octopus in the context of a real deployment, while keeping the scope small enough to finish.
+## Why I Built It on My Own Website
 
-## What the Automation Does
+My original plan was to learn Octopus Deploy, Azure DevOps, and Bicep by building a small .NET app and deploying it through Azure DevOps and Octopus to an Azure App Service. I have some serious gripes with that setup, but I'll save those for the next article :smirk:.
 
-The website is packaged as a Docker image. On a push to `main`, the GitHub Actions workflow:
+Before I got far down that road, I noticed a better lab sitting right in front of me. Zero Drift Cloud was already running on EC2, and deploying changes to it was still mostly manual. That's a familiar story. Plenty of teams have a production system that works fine while the path to production is a set of remembered shell commands.
 
-1. Checks out the repository and builds the image with Docker Buildx.
-2. Pushes a versioned image to GitHub Container Registry (GHCR), along with a `latest` tag.
-3. Uses the same version (`1.0.<GitHub run number>`) to create an Octopus release.
-4. Deploys that release to the `Preview` environment and waits for the Octopus task to finish.
+Octopus could register a Tentacle (its agent) on that instance and run deployment steps there. I didn't need to rebuild my infrastructure or invent a hypothetical app. I could start with the live site and automate the part that was missing: getting a known build onto the server, checking that it came up, and making production promotion deliberate.
+
+## The Design at a Glance
+
+![Deployment flow: a pull request is reviewed and merged, GitHub Actions builds and pushes a versioned image to GHCR and creates an Octopus release, Octopus deploys it to Preview automatically and to Production after a manual approval, and a Tentacle on a single EC2 instance replaces the right container behind HAProxy](deployment-flow.png)
+
+The short version: **GitHub Actions owns CI. Octopus owns CD. One release number ties the two halves together.**
+
+On a push to `main`, the GitHub Actions workflow:
+
+1. Builds the Docker image with Buildx.
+2. Pushes a versioned image to GitHub Container Registry (GHCR) as `1.0.<run number>`, plus a `latest` tag.
+3. Creates an Octopus release with the same version.
+4. Deploys that release to Preview, waits for Octopus to finish, and runs a smoke test against the public Preview URL.
 
 ![GitHub Actions workflow showing the build and push, Octopus release, Preview deployment, and wait steps](github_build_action.png)
 
-Octopus then runs two Bash steps on a deployment target with the `zero-drift-web` role. The first pulls the image, writes the runtime settings to a permission restricted environment file, replaces the existing container, and starts the new one. The second checks that the container is running and retries an HTTP request to the local site. It considers the check successful only when the page responds and contains the expected Zero Drift Cloud content.
+Octopus then runs its deployment steps on the EC2 target through the Tentacle. It pulls the image whose tag matches the release number, writes runtime settings to a permission restricted environment file, replaces the running container, and starts the new one. Then it verifies. The container has to be running, a request to the local site has to return the expected Zero Drift Cloud content, and the public URL has to serve the same release. A successful `docker run` isn't treated as proof that the site is up.
 
-Preview and Production use separate named containers, while both containers listen internally on port `3000`. Both environments share the same EC2 instance. HAProxy also runs in Docker and routes traffic to the appropriate named container based on the hostname in the HTTP host header. Preview traffic goes to the Preview container, and production traffic goes to the Production container. DNS points the hostnames at the shared instance, so the Octopus lifecycle can promote releases between environments without giving each environment a separate application target on separate hosts.
+Preview and Production share one EC2 instance. Each environment runs its own named container, and HAProxy (also in Docker) routes traffic by the Host header. `preview.zerodriftcloud.com` goes to the Preview container and `zerodriftcloud.com` goes to Production. DNS points both names at the same instance. That keeps the hosting cheap while still giving me two real environments in the Octopus lifecycle.
 
-The container deployment uses separate host ports and environment-scoped container names so the two services do not conflict. The Octopus lifecycle makes Preview the required first phase; Production is a manual promotion of the release that already passed there.
+The lifecycle makes Preview the required first phase. Production is a manual promotion of the release that already passed there, and it pauses for an explicit approval before it deploys.
 
 ![Octopus project dashboard showing the release progression through Preview and the manual Production promotion](octopus_zdc_dash.png)
 
-A useful boundary emerged: GitHub Actions is responsible for building and publishing an artifact; Octopus is responsible for deploying that artifact to an environment and managing its promotion. The release number ties those halves together. The deploy script doesn't guess which image is newest, it pulls the tag matching `Octopus.Release.Number`.
+The deploy script doesn't guess which image is newest. It pulls the tag matching `Octopus.Release.Number`. That single rule is what makes the whole thing trustworthy. The thing that runs in Production is byte for byte the thing that ran in Preview.
+
+## Jenkins vs. GitHub Actions vs. Octopus: Which One Should You Use?
+
+These tools overlap, so the answer is "it depends on where you want the work, credentials, and operational load to live." Here's how I'd make the call.
+
+| Decision | Choose it when... | Look elsewhere when... |
+| --- | --- | --- |
+| **Use Jenkins if...** | You already run it well, you need to orchestrate unusual or long-running jobs across many systems, or you have to stay fully self-hosted. Nothing else is as flexible. | Nobody on the team wants to own the Jenkins server, its plugins, upgrades, and credentials. That flexibility turns into a maintenance job, and it usually lands on one person. |
+| **Use GitHub Actions if...** | Your code is on GitHub and you want builds, tests, and artifacts triggered right from pull requests and merges with almost no infrastructure to run. This is the easiest CI win available to most teams today. | You need real environment modeling, approvals, promotion of the same build across stages, and a clear picture of what is deployed where. You can script all of that in Actions, but you end up building a deployment tool in YAML. |
+| **Use Octopus Deploy if...** | You deploy to more than one environment, you want promotions and approvals to be first-class, and you want a dashboard that answers "which release is in Production?" without digging through logs. | You only ship to one place, or your platform (Kubernetes with GitOps, a PaaS) already handles promotion. It adds server-side concepts and resources you have to learn and manage. |
+| **Use Actions for CI and Octopus for CD if...** | You want each tool doing the job it's best at, with a clean handoff between "build an artifact" and "deploy that artifact." This is what I chose here. | Your team can't take on two tools yet. Start with Actions alone and add a CD tool when promotions start to hurt. |
+
+Coming from Jenkins, I was used to the pipeline being the place that coordinates everything. With this split, the GitHub workflow stays short and Octopus owns everything environment facing. The Tentacle makes the target explicit, so Octopus can run the deployment on the EC2 instance without me writing a one-off SSH deployment into the GitHub workflow.
+
+Actions and Octopus aren't competitors in this design. Actions knows about the commit and produces the image. Octopus knows about the targets and the release progression. Jenkins could build and deploy this app too, and Actions could be stretched to do more of the deployment. The real choice is about responsibilities, not features.
 
 ## The Config and the Prompts Behind It
 
-The automation is represented by two kinds of configuration:
+The automation lives in two places:
 
-- `.github/workflows/deploy-preview.yml` defines the build, publish, release creation, Preview deployment, and wait steps.
-- `.octopus/` contains Octopus Config as Code: the deployment process, non-sensitive project variables, deployment settings, schema version, and a setup guide.
+- `.github/workflows/deploy-preview.yml` defines the build, publish, release creation, Preview deployment, wait, and smoke test steps.
+- `.octopus/` holds Octopus Config as Code: the deployment process, non-sensitive project variables, deployment settings, and a setup guide.
 
-The deployment process deliberately does a little more than `docker pull` and `docker run`. It checks that required variables are present, confirms Docker is available to the Tentacle account, supports either authenticated or anonymous GHCR pulls, writes secrets only at deployment time, sets restrictive environment file permissions, replaces the named container, and logs enough information to diagnose a failed startup. The verification step then checks the container and polls the loopback URL rather than assuming that a successful `docker run` means the website is ready.
+The deployment process does more than `docker pull` and `docker run`. It checks that required variables are present, confirms the Tentacle account can use Docker, supports authenticated or anonymous GHCR pulls, writes secrets only at deployment time, locks down the environment file, replaces the named container, and logs enough to diagnose a failed startup.
 
 ![Octopus Preview deployment task showing the deploy-container and verify-site steps](octopus_deploy_preview.png)
 
-Some details live outside the OCL files. The Octopus environments, deployment targets, lifecycle, project, version-control connection, and sensitive variables have to exist in the Octopus Server. The OCL is project configuration as code, not a way to conjure every shared Octopus resource into existence. That distinction was an important part of getting from files in a repository to a deployment that could actually run.
+Some things don't live in the OCL files. Environments, deployment targets, the lifecycle, the project, the version control connection, and sensitive variables have to exist in the Octopus Server first. Config as Code covers the project, not every shared Octopus resource. If you're evaluating Octopus, know that going in. It was the biggest gap between "files in a repo" and "a deployment that runs."
 
-I didn't begin with a giant prompt asking AI to invent a pipeline. I described the outcome and the deployment topology I wanted:
+I used an AI agent to write most of the config. I didn't start with a giant prompt asking it to invent a pipeline. I described the outcome and the topology I wanted:
 
-> “Create an Octopus deployment pipeline. This project will deploy to two environments: a Preview instance on Amazon Linux 2023 with an Octopus Tentacle, where I can review changes before promoting, and a live Production instance, also on Amazon Linux 2023 with a Tentacle.”
+> "Create an Octopus deployment pipeline. This project will deploy to two environments: a Preview instance on Amazon Linux 2023 with an Octopus Tentacle, where I can review changes before promoting, and a live Production instance, also on Amazon Linux 2023 with a Tentacle."
 
-That quote is lightly edited for publication: I removed the site specific hostnames but kept the substance of the original request. The next useful step was a short requirements interview. The assistant asked how the app should run on the targets, where Octopus should pull its artifact, whether I wanted CI included, and how shared Octopus resources should be bootstrapped. I chose Docker containers, GitHub Container Registry, GitHub Actions to build and feed Octopus, and documented setup steps for the Octopus UI rather than a Terraform or CLI bootstrap script.
+That quote is lightly edited. I removed the hostnames but kept the substance. The agent then ran a short requirements interview. How should the app run on the targets? Where should Octopus pull its artifact from? Should CI be included? How should shared Octopus resources be bootstrapped? I chose Docker containers, GHCR, GitHub Actions to build and feed Octopus, and documented setup steps in the Octopus UI rather than a Terraform or CLI bootstrap script.
 
-That exchange turned a broad goal into an implementation plan: build and push the image in GitHub Actions; create an Octopus release using the same version; deploy automatically to Preview; leave Production as a manual promotion; and document the environments, Tentacles, lifecycle, project, and version control connection that must exist in Octopus.
+The first deployment exposed a gap between a Bash script and an Octopus script. Octopus processes its variable tokens before Bash ever sees the file. I pasted the exact failure back into the session:
 
-The generated files followed that division of work. GitHub Actions checks out the source, builds and tags the image, pushes it to GHCR, creates the release, deploys to Preview, and waits for Octopus to finish. The OCL deployment process runs on the Tentacle: it pulls the release's image tag, writes runtime settings to a protected env file, replaces the container, and verifies that the local website responds. The runbook explains the setup that can't be expressed just in the project's OCL files.
+> "Octopus is failing with the following: The following tokens were unable to be evaluated: `#{GitHub.ContainerRegistry.Username}`, `#{GitHub.ContainerRegistry.Token}`, `#{RESEND_API_KEY}`."
 
-The first deployment also exposed a useful gap between a script and an Octopus script. Octopus processes variable tokens before Bash sees the file. I pasted the exact failure back into the session:
+Some sensitive values were optional and hadn't been created yet, but the script referenced them unconditionally. The fix was to wrap optional references in Octostache `#{if ...}` guards, with a clear error if only one of the two registry credentials was present. The agent then checked the real OCL parse, ran the script against different combinations of missing and present credentials, ran Bash syntax checks, and reran the app's typecheck and production build.
 
-> “Octopus is failing with the following: The following tokens were unable to be evaluated: `#{GitHub.ContainerRegistry.Username}`, `#{GitHub.ContainerRegistry.Token}`, `#{RESEND_API_KEY}`.”
+What made the AI useful wasn't a magic one-shot prompt. I supplied the architecture, answered concrete design questions, and brought back the exact error when reality disagreed with the first draft. The important decisions stayed mine: Docker instead of a systemd Node install, GHCR instead of ECR, Actions as the CI feed, and Octopus as the deployment and promotion layer.
 
-That narrowed the issue down to variable binding: some sensitive values were optional and hadn't been created yet, but the script referenced them unconditionally. The fix was to put optional references inside Octostache `#{if ...}` guards, with a clear error if only one of the two registry credentials was present. That way, Octopus doesn't try to evaluate a missing token in a branch it doesn't need. The session then checked the real OCL parse, exercised the script with different combinations of missing and present credentials, ran Bash syntax checks, and reran the app's typecheck and production build.
+I still had to review the seams where systems with their own naming rules meet: the image path, project and environment names, environment slugs used for variable scoping, container and host ports, the Docker network, the health check content, and the app's real environment variable names. One non-obvious one: Docker image names must be lowercase, so the workflow uses a lowercase image path instead of deriving it from a mixed-case GitHub repository name.
 
-What made the AI useful wasn't a magical one shot prompt. I supplied the target architecture, answered concrete design questions, and brought back the exact error when reality disagreed with the first draft. The agent could research the OCL format and iterate on the config, but the important decisions stayed explicit: Docker rather than a systemd Node install, GHCR rather than ECR, Actions as the CI feed, and Octopus as the deployment and promotion layer.
-
-There were still details I had to review because they join systems that each have their own naming and rules: the image path, Octopus project and environment names, environment slugs used for variable scoping, container and host ports, Docker network, health-check content, and the app's actual environment variable names. One especially non-obvious detail: Docker image names must be lowercase, so the workflow uses a lowercase image path rather than blindly deriving one from a mixed-case GitHub repository name.
-
-I treated the generated config as a draft to test, not as infrastructure to trust because it looked plausible. The checks that mattered were concrete: does the image build, does the Octopus release use the same tag, can the Tentacle pull it, does the container listen on the expected port, and does the URL return the expected page?
-
-## Octopus vs. Jenkins vs. GitHub Actions
-
-These tools overlap, but they come from different starting points. My takeaway isn't that one replaces the others; it's that each makes a different part of delivery feel natural.
-
-| Tool | Where it fit in this project | What I like | What I would keep in mind |
-| --- | --- | --- | --- |
-| **Jenkins** | The familiar baseline from my prior work | Flexible, extensible, and capable of coordinating almost any build or deployment workflow | You own the Jenkins service, plugin choices, upgrades, credentials, and much of the surrounding operational care. Flexibility can mean more decisions to make and maintain. |
-| **GitHub Actions** | Build and publish the website image; create the Octopus release; request the Preview deployment | Close to the source repository, easy to trigger from Git events, and convenient access to marketplace actions and repository permissions | It can deploy too, but environment modeling, release promotion, and target coordination may need more workflow code or integrations depending on the setup. |
-| **Octopus Deploy** | Run deployment steps on the EC2 Tentacle, verify the site, and manage Preview-to-Production promotion | A deployment focused view of projects, targets, environments, variables, and release progression; Config as Code keeps project process and variables reviewable | It has its own server-side resources and concepts to learn. Config as Code doesn't mean every shared resource or secret is automatically defined in the repo. |
-
-Coming from Jenkins, I was used to thinking of a pipeline as the place that coordinates everything. With this split, the GitHub workflow stays relatively short and Octopus owns the environment facing part. The Tentacle connection makes the target explicit: Octopus can run the deployment on the EC2 instance without me writing a one-off SSH deployment in the GitHub workflow.
-
-In the real setup, Preview and Production share that instance rather than representing separate hosts. HAProxy runs in Docker and uses the host header to select the corresponding container. One route for Preview and one for Production while DNS sends each public hostname to the shared EC2 address.
-
-GitHub Actions and Octopus aren't competitors in this design. Actions knows about the commit and produces the image; Octopus knows about the deployment target and release progression. Jenkins could also build and deploy this application, and GitHub Actions could be made to perform more of the deployment itself. The choice is about where I want the responsibilities, credentials, and operational model to live.
+I treated the generated config as a draft to test, not infrastructure to trust because it looked plausible. The checks that mattered were concrete. Does the image build? Does the Octopus release use the same tag? Can the Tentacle pull it? Does the container listen on the expected port? Does the URL return the expected page?
 
 ## What I Gained: A Safe Path from an Agent's Pull Request to Production
 
-The biggest improvement is that I no longer have to be the one manually carrying a change from a repository onto a server. An agent can now work in the repository, make a change, and open a pull request. I can review the diff, merge only the code I want, and let GitHub Actions build and publish the image and Octopus deploy that exact release to Preview.
+This is the part I'd point an engineering leader to.
 
-A few minutes later, I can open `preview.zerodriftcloud.com` and see the merged result in the real deployment environment. That turns preview from a local approximation into a production shaped checkpoint: the same container, the same deployment process, the same runtime configuration, and the same reverse-proxy route that Production uses.
+I no longer carry changes onto a server by hand. An agent can work in the repository, make a change, and open a pull request. I review the diff and merge only what I want. GitHub Actions builds and publishes the image, and Octopus deploys that exact release to Preview.
 
-Once that Preview deployment passes, making the change live is a deliberate button push in Octopus. I don't need to build the Docker image on the EC2 instance, copy files by hand, log in to make replacements, or keep Git on the server. Production promotion deploys the previously verified release, not a different build reconstructed on the target.
+A few minutes later I can open the Preview site and see the merged change running in a production shaped environment: the same container, the same deployment process, the same runtime configuration, and the same reverse proxy that Production uses.
 
-That distinction matters for agent assisted development. The agent gets a fast, repeatable path from source to review, while I retain the merge and production decisions. The pull request is where code gets inspected, Preview is where the merged change gets exercised, and Octopus is where the environment promotion gets approved.
+Going live is a deliberate approval and a button push in Octopus. Nothing gets built on the EC2 instance, nothing gets copied by hand, and there's no Git checkout on the server. Production gets the release that was already verified, not a new build reconstructed on the target.
 
-The system has other useful properties too:
+That matters more as teams lean on AI assisted development. Agents can produce changes faster than people can safely hand-deploy them. The pipeline gives the agent a fast, repeatable path from source to review, while the merge and production decisions stay with a person. The pull request is where code gets inspected, Preview is where the merged change gets exercised, and Octopus is where promotion gets approved.
 
-- **A clear audit trail:** commits identify the source change, GitHub Actions identifies the artifact, and Octopus ties that artifact to an immutable release and deployment task.
-- **Environment parity:** Preview and Production use the same image and deployment steps, with environment scoped names, ports, and runtime values.
-- **A rollback path:** if a release is wrong, an earlier known good release can be promoted again without rebuilding it.
-- **Less server maintenance:** the EC2 host only needs Docker, the Tentacle, and shared routing infrastructure. It does not need the application source or a Git checkout.
-- **A smaller manual surface:** replacing, starting, and verifying containers is handled consistently instead of being performed through a sequence of remembered shell commands.
+It also bought me:
 
-In practice, this is what I wanted before I even thought about the tools: a trusted workflow that lets software changes move quickly without removing human judgment. An agent can prepare and demonstrate the change, but I decide whether it gets merged and whether the verified result gets promoted live.
+- **A clear audit trail.** The commit identifies the change, GitHub Actions identifies the artifact, and Octopus ties that artifact to an immutable release and deployment task.
+- **Environment parity.** Preview and Production run the same image and the same steps, with environment scoped names, ports, and values.
+- **A real rollback path.** If a release is wrong, I promote an earlier known good release. No rebuild.
+- **Less server maintenance.** The host only needs Docker, the Tentacle, and the shared routing. It doesn't need the app source.
+- **A smaller manual surface.** Replacing, starting, and verifying containers happens the same way every time.
 
-## Improvements I Can Make Next
+## Hardening It After the First Version
 
-The pipeline is useful, but it is only the first reliable version of a delivery system. Several improvements would make it safer and more representative of how the site behaves in Production:
+The first version worked, but "the pipeline is green" only meant "the container started." Once the happy path was in place, I closed the obvious gaps:
 
-- **Add a richer Preview verification suite:** The current smoke check confirms that the container is running and the page contains expected content. Next, I would verify meaningful user journeys: the contact form returns the correct success or setup-required response, the booking link resolves to the expected destination, primary navigation reaches the correct sections, downloads load, and critical pages return successful HTTP responses. Where a real third-party service is involved, Preview can use test credentials or a deliberate safe failure path so an automated check doesn't send real inquiry data.
-- **Make Production promotion include an approval and verification stage:** A human approval could require the Preview smoke tests to have passed, an artifact provenance check to succeed, and a short Production health check to complete after deployment. I could also require an explicit confirmation of what is being promoted (release number, commit SHA, image digest, and preview URL) so the one-click action is informed rather than blind.
-- **Gate pull requests before deployment:** GitHub branch protection could require a clean build and typecheck for pull requests. For larger UI changes, a Playwright or browser based suite could run against a disposable preview environment or the container built by the workflow. I would keep secrets and production credentials out of pull-request jobs, especially for untrusted fork contributions.
-- **Improve rollback and recovery:** The same immutable release flow can already serve as a rollback mechanism. I can document and test that procedure explicitly, monitor container health after promotion, and consider an automatic rollback or manual stop-the-show rule if critical checks fail after deployment.
-- **Add observability around the full pipeline.** Container logs are the first recovery tool, but I can add centralized log collection, uptime checks for both hostnames, HTTP metrics, contact-form delivery monitoring, and alerts for repeated health-check failures or elevated error rates.
-- **Protect and harden the delivery boundary:** I can pin GitHub Actions to reviewed versions or commit SHAs, minimize workflow permissions, rotate Octopus and GHCR credentials on a schedule, scan images for vulnerabilities, and scope secrets to Preview or Production where appropriate. I can also ensure the agent and pull-request workflows cannot access deployment credentials unless a merge has occurred.
-- **Treat infrastructure as code more completely:** The Docker container and Octopus process are now reproducible, but HAProxy, EC2 provisioning, DNS, TLS certificates, security groups, and shared Docker networks can eventually move under Terraform or Bicep. That would help rebuild the host, not just rebuild the application, and close the gap in the original infrastructure learning goal.
-- **Promote only from a successful Preview release:** The existing lifecycle already blocks promotion until Preview succeeds, but I can make that rule more visible and more strongly encoded with release channels, a required approval step, and status links to the Preview run and Octopus task.
-- **Separate more of Preview and Production behavior:** Preview already uses its own container and host routing. It can also use clearly marked preview values for robots headers, contact-form email settings, analytics, and third-party integrations, reducing the chance that testing creates production side effects.
+- **Pull request checks.** Every PR into `main` runs a typecheck, a production build, and a Docker build that has to pass a smoke test. No secrets are available to these jobs, so untrusted changes can't reach deployment credentials.
+- **A smoke test against Preview.** After each Preview deployment, the workflow checks page sections, in-page links, static files, 404 handling, the booking link, and that the contact API rejects an empty submission without sending email.
+- **A Production approval and public site check.** Production now pauses for an explicit approval, and every deployment ends by confirming the running container's release label matches and that the public URLs serve the site.
+- **Pinned and maintained Actions.** Third-party actions are pinned to commit SHAs, and Dependabot opens weekly PRs to bump them.
 
-Most of these improvements are not about making the happy path faster. They are about increasing confidence at the points where automation is weakest: third-party integrations, browser behavior, secrets, infrastructure drift, and post deployment failures. The next version of the pipeline should not just answer, “Did the container start?” It should answer, “Can a visitor complete the important actions, and did the live environment remain healthy after promotion?”
+Still on the list:
+
+- **Observability.** Centralized logs, uptime checks for both hostnames, contact form delivery monitoring, and alerts on repeated health check failures.
+- **Infrastructure as code for the host.** The app and deployment process are reproducible, but HAProxy, EC2 provisioning, DNS, TLS, and security groups should move under Terraform or Bicep so I can rebuild the host, not just the app.
+- **Rollback drills.** Promoting an older release works in theory. I want to test and document it on purpose before I need it.
+- **Cleaner Preview isolation.** Clearly marked Preview values for analytics, robots headers, and third-party integrations so testing never creates production side effects.
+
+None of these make the happy path faster. They raise confidence at the points where automation is usually weakest: third-party integrations, secrets, infrastructure drift, and what happens after a deploy. The question the pipeline should answer isn't "did the container start?" It's "can a visitor do the important things, and did Production stay healthy after promotion?"
 
 ## What I Learned
 
-The biggest lesson was that a small real system is a better teacher than a large imaginary one. I started out wanting to explore .NET, Azure DevOps, and Bicep, but the live website exposed an actual gap I could close immediately: the application was running, while its deployment process was not yet repeatable.
+A small real system is a better teacher than a large imaginary one. I set out to learn Octopus, Azure DevOps, and Bicep, and the live website handed me a real gap to close right away: the app ran fine, but deploying it wasn't repeatable.
 
-I learned how Octopus connects a deployment target through a Tentacle, how project-level Config as Code relates to shared Octopus resources, and how environment variables and sensitive values flow into a container. I also got a clearer feel for separating build from deployment: GitHub Actions publishes a versioned artifact; Octopus deploys that same release through Preview and then Production.
+I learned how Octopus connects to a target through a Tentacle, how project Config as Code relates to shared server resources, and how variables and secrets flow into a container. I also got a clearer feel for splitting build from deploy. GitHub Actions publishes a versioned artifact. Octopus deploys that same release through Preview and then Production.
 
-And I was reminded that the final ten percent is mostly careful naming and verification. Ports, environment slugs, image tags, variable names, permissions, and health checks are small details individually. Together, they determine whether “the pipeline is green” actually means the site is ready.
+And I was reminded that the last ten percent is mostly naming and verification. Ports, environment slugs, image tags, variable names, permissions, and health checks are small on their own. Together they decide whether a green pipeline actually means the site is ready.
 
-This gave me a useful foundation and a better next lab. I can now continue exploring the Azure DevOps and Bicep parts of the original goal with a working deployment pattern and a clearer sense of what I want those tools to teach me.
+If you're weighing a move off Jenkins, my advice is to start with the boundary, not the tool. Decide where "build an artifact" ends and "deploy that artifact" begins, then pick tools that make that handoff obvious. If your team is stuck somewhere in that decision, or the pipeline you have makes every release feel risky, that's exactly the kind of problem I work on at [Zero Drift Cloud](https://zerodriftcloud.com). I'm always happy to compare notes.
