@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientAddress } from "./rate-limit";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please submit a valid message." }, { status: 400 });
   }
 
-  const { name, email, message } = body as Record<string, unknown>;
+  const { name, email, message, referral_code: trap } = body as Record<string, unknown>;
 
   if (
     typeof name !== "string" ||
@@ -36,6 +37,13 @@ export async function POST(request: Request) {
     );
   }
 
+  // People never see this field, so only a bot fills it in. Report success so
+  // the bot learns nothing, and log it in case a real message is ever caught.
+  if (trap) {
+    console.warn("Contact submission dropped: the hidden field was filled in");
+    return NextResponse.json({ ok: true }, { status: 200 });
+  }
+
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   const to = process.env.CONTACT_EMAIL;
@@ -44,6 +52,16 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "The contact form is not configured yet. Please email clyon@zerodriftcloud.com directly." },
       { status: 503 },
+    );
+  }
+
+  const retryAfter = checkRateLimit(getClientAddress(request));
+
+  if (retryAfter !== null) {
+    console.warn("Contact submission rejected: rate limit reached");
+    return NextResponse.json(
+      { error: "Too many messages have been sent. Please try again later, or email clyon@zerodriftcloud.com directly." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
 

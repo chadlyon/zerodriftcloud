@@ -19,6 +19,7 @@ export default function ContactForm() {
       name: formData.get("name"),
       email: formData.get("email"),
       message: formData.get("message"),
+      referral_code: formData.get("referral_code"),
     };
 
     try {
@@ -81,6 +82,20 @@ export default function ContactForm() {
         maxLength={5000}
         required
       />
+
+      {/* Spam trap: hidden from people, so only bots fill it in. */}
+      <div className="form-trap" aria-hidden="true">
+        <label htmlFor="contact-referral-code">Leave this field empty</label>
+        <input
+          id="contact-referral-code"
+          name="referral_code"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+        />
+      </div>
 
       <button className="button button-primary form-submit" type="submit" disabled={formState === "sending"}>
         {formState === "sending" ? "Sending…" : "Send your message"}
