@@ -41,6 +41,7 @@ Verify changes with `npm run typecheck` and `npm run build`. For UI work, also l
 - `app/page.tsx` — the entire landing page (hero with a delivery-dashboard mockup, proof strip, capabilities, selected impact, about, engagement models, contact, footer). The `capabilities`, `impact`, `dashboardEnvironments`, `dashboardReleases`, and `engagementModels` arrays live here.
 - `app/components/contact-form.tsx` — the only client component; handles the inquiry form POST, feedback state, and accessibility.
 - `app/api/contact/route.ts` — `POST` handler that validates input and sends a plain-text email through the Resend API.
+- `app/api/contact/rate-limit.ts` — in-memory contact form limits: 5 messages per visitor and 50 in total per hour. An IPv6 visitor is counted by /64 network. Visitors are identified by Cloudflare's `CF-Connecting-IP` header; the total limit still holds if that header is forged. Counts reset on deploy. The form also has a hidden `referral_code` field: submissions that fill it in get a success response but send no email.
 - `app/globals.css` — all styling, design tokens, and responsive breakpoints.
 - `public/` — `logo.svg`, `favicon.svg`, `og-preview.png`, the capability-sheet PDF, `robots.txt`, and `sitemap.xml`.
 - `Dockerfile` — multi-stage Node 20 Bookworm build that runs the standalone server as the unprivileged `nextjs` user on port 3000.
