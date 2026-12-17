@@ -96,7 +96,7 @@ If any of the three Resend variables is missing, `POST /api/contact` returns `50
 - The workflow pins the GHCR image name to lowercase (`ghcr.io/<owner>/zerodriftcloud`). Docker image references reject uppercase, so don't replace it with `${{ github.repository }}` (`ZeroDriftCloud` contains uppercase letters).
 - Adding a non-sensitive variable to the Octopus UI writes it back to `variables.ocl`; prefer editing the file and let Octopus commit the change. Sensitive values must be created in the UI and never appear in `.octopus/`.
 - Octopus binds variables before the shell runs, and an unguarded `#{Variable}` that does not exist aborts the deployment with `The following tokens were unable to be evaluated`. Optional sensitive values (`RESEND_API_KEY`, `GitHub.ContainerRegistry.Username`, `GitHub.ContainerRegistry.Token`, `RESEND_FROM_EMAIL`) must stay inside `#{if ...}...#{/if}` guards in `.octopus/deployment_process.ocl`. Inside `#{if}`, a missing variable is simply falsy; the untaken branch is never evaluated.
-- The booking CTA in `app/page.tsx` opens Chad's Cal.com page (`https://cal.com/clyon`) in a new tab. The LinkedIn link is still a placeholder (`https://linkedin.com`); replace it when the real profile URL is available.
+- The booking CTA in `app/page.tsx` opens Chad's Cal.com page (`https://cal.com/clyon`) in a new tab. The LinkedIn link opens his profile (`https://www.linkedin.com/in/chadlyon`). `scripts/smoke-test.sh` checks both URLs, so change them there too.
 - The canonical site URL is the apex domain (`https://zerodriftcloud.com`) in `app/layout.tsx`, `robots.txt`, and `sitemap.xml`; `www.zerodriftcloud.com` is served by the same production instance.
 
 ## Git

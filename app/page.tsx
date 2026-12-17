@@ -409,7 +409,7 @@ export default function Home() {
               <span>COMPUTER SCIENCE & PHYSICS</span>
               <span>EMORY UNIVERSITY</span>
               <span>PHILADELPHIA, PA</span>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
+              <a href="https://www.linkedin.com/in/chadlyon" target="_blank" rel="noopener noreferrer">
                 LinkedIn
               </a>
             </div>
