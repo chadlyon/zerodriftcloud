@@ -17,6 +17,7 @@ if [[ -z "$base_url" ]]; then
 fi
 base_url="${base_url%/}"
 booking_url="https://cal.com/clyon"
+linkedin_url="https://www.linkedin.com/in/chadlyon"
 
 failures=0
 pass() { echo "PASS  $*"; }
@@ -72,6 +73,13 @@ if [[ "$home_status" == "200" ]] && grep -qF "Zero Drift Cloud" "$home"; then
     pass "Booking link points at $booking_url"
   else
     fail "Home page has no booking link to $booking_url"
+  fi
+
+  # The LinkedIn link must point at Chad's profile, not the LinkedIn home page.
+  if grep -qF "href=\"$linkedin_url\"" "$home"; then
+    pass "LinkedIn link points at $linkedin_url"
+  else
+    fail "Home page has no LinkedIn link to $linkedin_url"
   fi
 else
   fail "GET / returned HTTP $home_status or lacked 'Zero Drift Cloud'"
