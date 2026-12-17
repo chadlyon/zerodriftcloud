@@ -6,7 +6,7 @@ delivery, cloud platforms, and DevOps modernization. The public website is
 
 ## Run locally
 
-Install Node.js 20.9 or later, then:
+Install Node.js 26 (LTS), the version CI and the Docker image use, then:
 
 ```sh
 npm ci
