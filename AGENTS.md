@@ -19,7 +19,7 @@ A production marketing site for Zero Drift Cloud Consulting LLC, the independent
 - Framework: Next.js 16.4 (App Router), React 19.1, TypeScript (strict)
 - Styling: one global stylesheet using CSS custom properties; no Tailwind, CSS Modules, or component library
 - Package manager: npm (`package-lock.json`)
-- Runtime: Node.js 20.9+; the Docker image uses Node 20
+- Runtime: Node.js 26 (LTS) in local development, CI, and the Docker image. When you change the major version, update `Dockerfile`, `.github/workflows/pr-checks.yml`, `README.md`, and `@types/node` together
 
 ## Commands
 
@@ -43,7 +43,7 @@ Verify changes with `npm run typecheck` and `npm run build`. For UI work, also l
 - `app/api/contact/route.ts` — `POST` handler that validates input and sends a plain-text email through the Resend API.
 - `app/globals.css` — all styling, design tokens, and responsive breakpoints.
 - `public/` — `logo.svg`, `favicon.svg`, `og-preview.png`, the capability-sheet PDF, `robots.txt`, and `sitemap.xml`.
-- `Dockerfile` — multi-stage Node 20 Bookworm build that runs the standalone server as the unprivileged `nextjs` user on port 3000.
+- `Dockerfile` — multi-stage Node 26 Bookworm build that runs the standalone server as the unprivileged `nextjs` user on port 3000.
 - `.octopus/` — Octopus config-as-code: `deployment_process.ocl` (deploy and verify Bash steps), `variables.ocl`, `deployment_settings.ocl`, and `README.md` with the one-time setup guide.
 - `.github/workflows/deploy-preview.yml` — builds and pushes the GHCR image, creates an Octopus release, and deploys it to Preview.
 - `.github/workflows/pr-checks.yml` — runs on pull requests into `main` with no secrets: typecheck, production build, and a local Docker build that must pass `scripts/smoke-test.sh`. Nothing is pushed or deployed.
