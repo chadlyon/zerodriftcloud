@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "ZeroDriftCloud",
+  "project_id": "5782ae63-4909-4776-bd66-394d39a715c1"
+}
