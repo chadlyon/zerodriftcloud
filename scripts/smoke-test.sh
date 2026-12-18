@@ -18,6 +18,7 @@ fi
 base_url="${base_url%/}"
 booking_url="https://cal.com/clyon"
 linkedin_url="https://www.linkedin.com/in/chadlyon"
+contact_email="clyon@zerodriftcloud.com"
 
 failures=0
 pass() { echo "PASS  $*"; }
@@ -80,6 +81,15 @@ if [[ "$home_status" == "200" ]] && grep -qF "Zero Drift Cloud" "$home"; then
     pass "LinkedIn link points at $linkedin_url"
   else
     fail "Home page has no LinkedIn link to $linkedin_url"
+  fi
+
+  # The contact email must reach the browser as React rendered it. Cloudflare
+  # Email Address Obfuscation rewrites it into a __cf_email__ element, which
+  # breaks hydration (React error #418).
+  if grep -qF "href=\"mailto:$contact_email\"" "$home" && ! grep -qF "__cf_email__" "$home"; then
+    pass "Contact email is a plain mailto:$contact_email link"
+  else
+    fail "Contact email is missing or obfuscated; check Cloudflare Email Address Obfuscation"
   fi
 else
   fail "GET / returned HTTP $home_status or lacked 'Zero Drift Cloud'"
