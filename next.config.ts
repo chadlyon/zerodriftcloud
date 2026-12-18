@@ -2,17 +2,23 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// Everything the page loads comes from this site, including the script
-// Cloudflare injects to decode protected email addresses. Next.js and React
-// need inline scripts and styles, so those are allowed; a nonce-based policy
-// would remove that but would stop the home page being prerendered.
+// Cloudflare injects two scripts into the live site: one from this site that
+// decodes protected email addresses, and the Web Analytics beacon, which loads
+// from static.cloudflareinsights.com and reports to cloudflareinsights.com.
+// Everything else comes from this site.
+const cloudflareAnalyticsScript = "https://static.cloudflareinsights.com";
+const cloudflareAnalyticsReports = "https://cloudflareinsights.com";
+
+// Next.js and React need inline scripts and styles, so those are allowed; a
+// nonce-based policy would remove that but would stop the home page being
+// prerendered.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${cloudflareAnalyticsScript}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${cloudflareAnalyticsReports}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -101,6 +101,13 @@ if grep -q "^content-security-policy: .*frame-ancestors 'none'" <<<"$headers"; t
 else
   fail "Content-Security-Policy does not include frame-ancestors 'none'"
 fi
+# Cloudflare Web Analytics loads its beacon from one host and reports to another.
+if grep -q "^content-security-policy: .*script-src [^;]*https://static\.cloudflareinsights\.com" <<<"$headers" &&
+  grep -q "^content-security-policy: .*connect-src [^;]*https://cloudflareinsights\.com" <<<"$headers"; then
+  pass "Content-Security-Policy allows Cloudflare Web Analytics"
+else
+  fail "Content-Security-Policy does not allow Cloudflare Web Analytics"
+fi
 if grep -q "^x-powered-by: " <<<"$headers"; then
   fail "GET / still sends x-powered-by"
 else
