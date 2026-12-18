@@ -90,6 +90,7 @@ rm -f "$home"
 check_get /Zero_Drift_Cloud_Consulting_Capability_Sheet.pdf application/pdf
 check_get /og-preview.png image/png
 check_get /favicon.svg image/svg+xml
+check_get /site.webmanifest application/manifest+json '"start_url"'
 check_get /logo.svg image/svg+xml
 check_get /robots.txt text/plain "Sitemap:"
 check_get /sitemap.xml application/xml "zerodriftcloud.com"
