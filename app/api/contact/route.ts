@@ -5,6 +5,10 @@ export const runtime = "nodejs";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Long enough for a slow Resend response, short enough that a visitor isn't
+// left waiting on "Sending…".
+const RESEND_TIMEOUT_MS = 10_000;
+
 export async function POST(request: Request) {
   let body: unknown;
 
@@ -65,29 +69,46 @@ export async function POST(request: Request) {
     );
   }
 
-  const emailResponse = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      reply_to: email.trim(),
-      subject: `Consulting inquiry from ${name.trim()}`,
-      text: `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`,
-    }),
-    cache: "no-store",
-  });
+  let emailResponse: Response;
+
+  try {
+    emailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        reply_to: email.trim(),
+        subject: `Consulting inquiry from ${name.trim()}`,
+        text: `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      console.error(`Contact email delivery failed: Resend did not respond within ${RESEND_TIMEOUT_MS / 1000} seconds`);
+      return deliveryFailed(504);
+    }
+
+    console.error("Contact email delivery failed: could not reach Resend", error);
+    return deliveryFailed(502);
+  }
 
   if (!emailResponse.ok) {
     console.error("Contact email delivery failed with status", emailResponse.status);
-    return NextResponse.json(
-      { error: "Your message couldn’t be delivered. Please email clyon@zerodriftcloud.com directly." },
-      { status: 502 },
-    );
+    return deliveryFailed(502);
   }
 
   return NextResponse.json({ ok: true }, { status: 200 });
+}
+
+function deliveryFailed(status: number) {
+  return NextResponse.json(
+    { error: "Your message couldn’t be delivered. Please email clyon@zerodriftcloud.com directly." },
+    { status },
+  );
 }
