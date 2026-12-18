@@ -86,6 +86,27 @@ else
 fi
 rm -f "$home"
 
+# Security headers set in next.config.ts, and no framework banner.
+headers="$(curl "${curl_opts[@]}" -o /dev/null -D - "$base_url/" | tr -d '\r' | tr '[:upper:]' '[:lower:]' || true)"
+for header in content-security-policy strict-transport-security x-frame-options \
+  x-content-type-options referrer-policy permissions-policy; do
+  if grep -q "^$header: " <<<"$headers"; then
+    pass "GET / sends $header"
+  else
+    fail "GET / is missing the $header header"
+  fi
+done
+if grep -q "^content-security-policy: .*frame-ancestors 'none'" <<<"$headers"; then
+  pass "Content-Security-Policy blocks framing"
+else
+  fail "Content-Security-Policy does not include frame-ancestors 'none'"
+fi
+if grep -q "^x-powered-by: " <<<"$headers"; then
+  fail "GET / still sends x-powered-by"
+else
+  pass "GET / does not send x-powered-by"
+fi
+
 # Static files linked from the page or used by crawlers and social cards.
 check_get /Zero_Drift_Cloud_Consulting_Capability_Sheet.pdf application/pdf
 check_get /og-preview.png image/png
