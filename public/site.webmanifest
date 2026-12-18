@@ -1,0 +1,17 @@
+{
+  "name": "Zero Drift Cloud Consulting",
+  "short_name": "Zero Drift Cloud",
+  "description": "Principal DevOps and CI/CD architecture by Chad Lyon.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0B0F19",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
