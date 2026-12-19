@@ -168,7 +168,42 @@ Run the workflow once, then make sure the GHCR package is visible to the Tentacl
 2. In Octopus, open the project's release and choose **Deploy to Production**. The `Website` lifecycle blocks this until the same release has been deployed to Preview.
 3. The deployment pauses at **Approve production release**, which runs only in Production. Its instructions show the release number and the CI release notes (image tag and commit). Assign the intervention to yourself and choose **Proceed**, or **Abort** to stop without changing Production.
 4. After the container starts, **Verify site** checks the loopback port and **Check public site** confirms that the container runs this release and that `https://zerodriftcloud.com` and `https://www.zerodriftcloud.com` serve the site through DNS, TLS, and HAProxy. A failure here means the container is healthy but the public route is not.
-5. To roll back, select an earlier release and deploy it to Production. Image tags are immutable, so the previous image is pulled again and the container is replaced.
+5. To roll back, see [Roll back Production](#6-roll-back-production).
+
+## 6. Roll back Production
+
+A rollback deploys an earlier release to Production again. Nothing is reverted in Git, and no new release is built. Each release keeps the deployment process and `variables.ocl` values from its own commit, and the image tag `1.0.<run_number>` never changes. As a result, the old release runs exactly as it did before. Sensitive variables are the exception: they come from Octopus, so the old release uses their current values.
+
+1. In Octopus, open **ZeroDriftCloud Web → Releases** and pick the last release that worked in Production. The project's **Overview** shows which release each environment runs. Every release here has already been deployed to Preview, so the lifecycle allows it.
+2. Choose **Deploy to… → Production**.
+3. At **Approve production release**, check that the release number is the one you picked, then choose **Proceed**. In a rollback you do not need to compare Preview first.
+4. Wait for **Verify site** and **Check public site** to pass. **Check public site** fails unless the Production container carries the label of the release you deployed, so a passing step confirms the rollback.
+5. Open `https://zerodriftcloud.com` and check that the problem is gone.
+6. On the release you rolled back from, turn on **Prevent progression** and give the reason. Octopus then shows a warning on that release. The setting does **not** stop the release from being deployed to Production again, as the drill showed. Anyone who approves a Production deployment must still check the release number. Clear the setting once a fixed release replaces it.
+7. Fix forward: merge the fix to `main`, let CI deploy the new release to Preview, then promote it as usual.
+
+Keep these limits in mind:
+
+- **The site is briefly down.** The deployment stops the old container before it starts the new one, so the site does not respond for a few seconds while the new container starts. HAProxy returns `503` during that time.
+- **Older releases need to exist.** A rollback needs both the Octopus release and its GHCR image. Do not set an Octopus retention policy or a GHCR cleanup rule that would remove recent releases.
+- **Releases from before 14 December 2026 (commit `578136b`) use the old deployment process.** That process has no approval step and no public site check. Check the site by hand after deploying one of them.
+- **A rollback restores code only.** Changes to sensitive variables, HAProxy, DNS or Cloudflare must be undone where they were made.
+
+### Drill record
+
+| Date | From → to | Time to roll back | Time to restore | Problems |
+| --- | --- | --- | --- | --- |
+| 2026-12-19 | 1.0.31 → 1.0.30 → 1.0.31 | 32 s (task ServerTasks-500) | 34 s (task ServerTasks-501) | See below. |
+
+Findings from the 2026-12-19 drill:
+
+- **Each deployment took about half a minute, mostly at the approval step.** The rollback took 32 seconds, and 20 of them were spent at approval: 5 seconds to approve, and 15 more before Octopus resumed the deployment. The restore took 34 seconds, and 20 of them were spent at approval: 14 seconds to approve and 6 to resume. Replacing the container and running both checks took 12 to 14 seconds.
+- **The site was down for a few seconds each time.** **Verify site** passed on its first try at most 4 seconds after the container was replaced in the rollback, and at most 6 seconds after in the restore.
+- **The earlier image was still on the host.** `docker pull` reported `Image is up to date`, because `docker image prune -f` removes only untagged images. A rollback does not depend on downloading the image again, but the registry still has to be reachable for the login.
+- **Prevent progression did not block a deployment.** With Prevent progression turned on, 1.0.31 showed a warning as expected. Octopus still allowed 1.0.31 to be deployed to Production, and the restore ran with the setting on. Octopus probably blocks only a promotion to a later phase of the lifecycle. Production is the last phase, and 1.0.31 had already been deployed there. Step 6 above now says not to rely on the setting.
+- **Deploy container is marked as a warning.** `docker login` writes a warning to stderr that the password is stored unencrypted in `/root/.docker/config.json`, and Octopus logs anything on stderr as an error. As a result, every deployment reported **Deploy container** as a warning, which could hide a real one. *Fixed:* the step now logs in with a temporary `DOCKER_CONFIG` folder that is deleted when the script exits, and it shows the `docker login` output only when the login fails. The fix applies to releases built after this change. Releases built before it still show the warning.
+
+Times are from choosing **Deploy** to **Check public site** passing, as shown in the Octopus task log.
 
 ## Troubleshooting
 
