@@ -1,7 +1,8 @@
-# Keeps the SHA-pinned GitHub Actions current. Each bump arrives as a pull
-# request, so it runs the PR checks and gets reviewed before it can deploy.
+# Keeps dependencies current. Each update arrives as a pull request, so it
+# runs the PR checks and gets reviewed before it can deploy.
 version: 2
 updates:
+  # GitHub Actions, pinned to commit SHAs in the workflows.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -10,3 +11,37 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # npm packages. Minor and patch updates come as one weekly PR; each major
+  # update gets its own PR so breaking changes are reviewed one at a time.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # @types/node must match the Node.js major in the Dockerfile and CI, so
+      # it moves with a deliberate Node upgrade, not on its own.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  # The Node.js base image, pinned by digest in the Dockerfile. Refreshing
+  # the digest picks up Node patch releases and Debian security fixes.
+  # Moving to a new Node major is a deliberate upgrade, so majors are ignored.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      node-image:
+        patterns:
+          - node
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
