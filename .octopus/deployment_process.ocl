@@ -64,8 +64,19 @@ step "deploy-container" {
                 # binding when the sensitive variables have not been created yet.
                 #{if GitHub.ContainerRegistry.Username}
                 #{if GitHub.ContainerRegistry.Token}
-                printf '%s' "#{GitHub.ContainerRegistry.Token}" | docker login ghcr.io --username "#{GitHub.ContainerRegistry.Username}" --password-stdin
-                trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+                # Keep the registry credential in a throwaway Docker config directory that is
+                # removed when the script exits, so it never lands in /root/.docker. docker login
+                # always warns on stderr that the password is stored unencrypted, and Octopus logs
+                # stderr as an error, so its output is shown only when the login fails.
+                DOCKER_CONFIG="$(mktemp -d)"
+                export DOCKER_CONFIG
+                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                if ! login_output="$(printf '%s' "#{GitHub.ContainerRegistry.Token}" | docker login ghcr.io --username "#{GitHub.ContainerRegistry.Username}" --password-stdin 2>&1)"; then
+                    printf '%s\n' "$login_output" >&2
+                    echo "docker login to ghcr.io failed. Check GitHub.ContainerRegistry.Username and GitHub.ContainerRegistry.Token (scope read:packages)." >&2
+                    exit 1
+                fi
+                echo "Logged in to ghcr.io"
                 #{else}
                 echo "GitHub.ContainerRegistry.Username is set but GitHub.ContainerRegistry.Token is missing. Set both sensitive variables, or remove both to pull a public package anonymously." >&2
                 exit 1
