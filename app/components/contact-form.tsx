@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 type FormState = "idle" | "sending" | "sent" | "error";
@@ -104,7 +105,10 @@ export default function ContactForm() {
       <p className={`form-feedback form-feedback-${formState}`} aria-live="polite">
         {feedback}
       </p>
-      <p className="form-privacy">Your details are only used to respond to your inquiry.</p>
+      <p className="form-privacy">
+        Your details are only used to respond to your inquiry and any work that
+        follows. See the <Link href="/privacy">Privacy Policy</Link>.
+      </p>
     </form>
   );
 }

@@ -1265,6 +1265,62 @@ textarea:focus-visible {
   font-size: 9px;
 }
 
+.footer-bottom a,
+.form-privacy a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-bottom a:hover {
+  color: var(--accent);
+}
+
+.legal-header {
+  background: var(--ink-deep);
+}
+
+.legal-content {
+  max-width: 720px;
+  padding-block: 64px 80px;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.legal-content h1 {
+  margin: 0 0 8px;
+  font-size: 38px;
+  line-height: 1.15;
+}
+
+.legal-content h2 {
+  margin: 36px 0 8px;
+  font-size: 21px;
+}
+
+.legal-content p,
+.legal-content ul {
+  margin: 0 0 14px;
+}
+
+.legal-content ul {
+  padding-left: 22px;
+}
+
+.legal-content li {
+  margin-bottom: 6px;
+}
+
+.legal-content a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-content .legal-date {
+  margin-bottom: 28px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 @media (min-width: 1450px) {
   .hero-grid {
     min-height: 563px;
