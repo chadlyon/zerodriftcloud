@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars and set the region the host runs in. Values here
+# are not secret, so terraform.tfvars may be committed once it is filled in.
+aws_region = "us-east-2"

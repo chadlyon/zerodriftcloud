@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars and set the region the host runs in.
+aws_region = "us-east-2"

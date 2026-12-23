@@ -1,0 +1,4 @@
+# Copy to backend.hcl after applying infra/bootstrap. Its backend_hcl output
+# prints these two lines with the real bucket name.
+bucket = "zerodriftcloud-tfstate-123456789012"
+region = "us-east-2"
