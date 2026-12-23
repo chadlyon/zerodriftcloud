@@ -1,5 +1,6 @@
 import ContactForm from "@/app/components/contact-form";
 import Image from "next/image";
+import Link from "next/link";
 
 const capabilities = [
   {
@@ -490,6 +491,7 @@ export default function Home() {
         </div>
         <div className="container footer-bottom">
           <span>© {new Date().getFullYear()} Zero Drift Cloud Consulting LLC · Chad Lyon</span>
+          <Link href="/privacy">Privacy Policy</Link>
           <span>Built for better software delivery.</span>
         </div>
       </footer>
