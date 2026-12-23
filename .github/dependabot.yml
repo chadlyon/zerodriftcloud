@@ -45,3 +45,15 @@ updates:
       - dependency-name: node
         update-types:
           - version-update:semver-major
+
+  # Terraform providers, pinned in each directory's .terraform.lock.hcl.
+  - package-ecosystem: terraform
+    directories:
+      - /infra
+      - /infra/bootstrap
+    schedule:
+      interval: weekly
+    groups:
+      terraform-providers:
+        patterns:
+          - "*"

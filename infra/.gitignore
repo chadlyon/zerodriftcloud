@@ -1,0 +1,21 @@
+# Provider plugins and local working data.
+.terraform/
+
+# State never lives in Git. The main configuration keeps it in S3; the
+# bootstrap configuration keeps it locally (see README.md).
+*.tfstate
+*.tfstate.*
+
+# Saved plans can contain secrets.
+*.tfplan
+tfplan
+
+# Crash logs.
+crash.log
+crash.*.log
+
+# Local overrides.
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
